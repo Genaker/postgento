@@ -1,0 +1,563 @@
+<?php
+/**
+ * Copyright 2015 Adobe
+ * All Rights Reserved.
+ */
+declare(strict_types=1);
+
+namespace Magento\Framework\ObjectManager\Test\Unit\Factory;
+
+use Magento\Framework\Exception\RuntimeException;
+use Magento\Framework\ObjectManager\ConfigInterface;
+use Magento\Framework\ObjectManager\DefinitionInterface;
+use Magento\Framework\ObjectManager\Factory\Compiled;
+use Magento\Framework\ObjectManager\LazyTypeAwareInterface;
+use Magento\Framework\ObjectManager\Test\Unit\Factory\Fixture\Compiled\DependencySharedTesting;
+use Magento\Framework\ObjectManager\Test\Unit\Factory\Fixture\Compiled\DependencyTesting;
+use Magento\Framework\ObjectManager\Test\Unit\Factory\Fixture\Compiled\LazyEligibleType;
+use Magento\Framework\ObjectManager\Test\Unit\Factory\Fixture\Compiled\SimpleClassTesting;
+use Magento\Framework\ObjectManagerInterface;
+use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Test for \Magento\Framework\ObjectManager\Factory\Compiled.
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ */
+class CompiledTest extends TestCase
+{
+    /** @var ObjectManagerInterface|MockObject */
+    private $objectManagerMock;
+
+    /** @var ConfigInterface|MockObject */
+    private $config;
+
+    /** @var DefinitionInterface|MockObject */
+    private $definitionsMock;
+
+    /** @var Compiled */
+    private $factory;
+
+    /** @var array */
+    private $sharedInstances;
+
+    /** @var ObjectManager */
+    private $objectManager;
+
+    /**
+     * Setup tests
+     */
+    protected function setUp(): void
+    {
+        $this->objectManager = new ObjectManager($this);
+        $objects = [
+            [
+                LoggerInterface::class,
+                $this->createMock(LoggerInterface::class)
+            ]
+        ];
+        $this->objectManager->prepareObjectManager($objects);
+        $this->objectManagerMock = $this->createMock(ObjectManagerInterface::class);
+
+        $this->config = $this->createMock(ConfigInterface::class);
+
+        $this->sharedInstances = [];
+        $this->factory = new Compiled($this->config, $this->sharedInstances, []);
+        $this->factory->setObjectManager($this->objectManagerMock);
+
+        $this->definitionsMock = $this->getMockBuilder(DefinitionInterface::class)
+            ->getMock();
+        $this->objectManager->setBackwardCompatibleProperty($this->factory, 'definitions', $this->definitionsMock);
+    }
+
+    /**
+     * Test create simple
+     */
+    public function testCreateSimple(): void
+    {
+        $expectedConfig = $this->getSimpleConfig();
+
+        $requestedType = 'requestedType';
+        $type = SimpleClassTesting::class;
+        $sharedType = DependencySharedTesting::class;
+        $nonSharedType = DependencyTesting::class;
+
+        $this->config
+            ->method('getArguments')
+            ->willReturnMap(
+                [
+                    [$requestedType, $expectedConfig],
+                    [$sharedType, null],
+                    [$nonSharedType, null]
+                ]
+            );
+        $this->config
+            ->method('getInstanceType')
+            ->willReturnMap(
+                [
+                    [$requestedType, $type],
+                    [$sharedType, $sharedType],
+                    [$nonSharedType, $nonSharedType]
+                ]
+            );
+
+        $this->factory->setArguments(
+            [
+                'globalValue' => 'GLOBAL_ARGUMENT',
+            ]
+        );
+
+        /** @var SimpleClassTesting $result */
+        $result = $this->factory->create($requestedType, []);
+
+        $this->assertInstanceOf(
+            SimpleClassTesting::class,
+            $result
+        );
+        $this->assertInstanceOf($sharedType, $result->getSharedDependency());
+        $this->assertInstanceOf($nonSharedType, $result->getNonSharedDependency());
+        $this->assertEquals('value', $result->getValue());
+        $this->assertEquals(['default_value1', 'default_value2'], $result->getValueArray());
+        $this->assertEquals('GLOBAL_ARGUMENT', $result->getGlobalValue());
+        $this->assertNull($result->getNullValue());
+    }
+
+    /**
+     * Test create invalid simple
+     */
+    public function testCreateInvalidSimple(): void
+    {
+        $expectedConfig = $this->getInvalidSimpleConfig();
+
+        $requestedType = 'requestedType';
+        $type = SimpleClassTesting::class;
+        $sharedType = DependencySharedTesting::class;
+        $nonSharedType = DependencyTesting::class;
+
+        $this->config
+            ->method('getArguments')
+            ->willReturnMap(
+                [
+                    [$requestedType, $expectedConfig],
+                    [$sharedType, null],
+                    [$nonSharedType, null]
+                ]
+            );
+        $this->config
+            ->method('getInstanceType')
+            ->willReturnMap(
+                [
+                    [$requestedType, $type],
+                    [$sharedType, $sharedType],
+                    [$nonSharedType, $nonSharedType]
+                ]
+            );
+
+        $this->factory->setArguments(
+            [
+                'globalValue' => 'GLOBAL_ARGUMENT',
+            ]
+        );
+
+        $this->expectException(\Error::class);
+        $this->expectExceptionMessage('Unknown named parameter $value_array');
+
+        /** @var SimpleClassTesting $result */
+        $this->factory->create($requestedType, []);
+    }
+
+    /**
+     * Create class with exception
+     *
+     * @return void
+     */
+    public function testCreateSimpleWithException(): void
+    {
+        $requestedType = 'requestedType';
+        $className = SimpleClassTesting::class;
+
+        $this->config->expects($this->atLeastOnce())
+            ->method('getInstanceType')
+            ->willReturn($className);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage(
+            'Type Error occurred when creating object: ' . $className . ', Too few arguments to function ' . $className
+        );
+        $this->factory->create($requestedType, []);
+    }
+
+    /**
+     * Test create simple configured arguments
+     */
+    public function testCreateSimpleConfiguredArguments(): void
+    {
+        $expectedConfig = $this->getSimpleNestedConfig();
+
+        $type = SimpleClassTesting::class;
+        $requestedType = 'requestedType';
+        $sharedType =
+            DependencySharedTesting::class;
+        $nonSharedType = DependencyTesting::class;
+
+        $this->config
+            ->method('getArguments')
+            ->willReturnMap(
+                [
+                    [$requestedType, $expectedConfig],
+                    [$sharedType, null],
+                    [$nonSharedType, null]
+                ]
+            );
+        $this->config
+            ->method('getInstanceType')
+            ->willReturnMap(
+                [
+                    [$requestedType, $type],
+                    [$sharedType, $sharedType],
+                    [$nonSharedType, $nonSharedType]
+                ]
+            );
+
+        $this->factory->setArguments(
+            [
+                'array_global_existing_argument' => 'GLOBAL_ARGUMENT',
+                'globalValue' => 'GLOBAL_ARGUMENT',
+            ]
+        );
+
+        /** @var SimpleClassTesting $result */
+        $result = $this->factory->create($requestedType, []);
+
+        $this->assertInstanceOf(
+            SimpleClassTesting::class,
+            $result
+        );
+        $this->assertInstanceOf($sharedType, $result->getSharedDependency());
+        $this->assertInstanceOf($nonSharedType, $result->getNonSharedDependency());
+        $this->assertEquals('value', $result->getValue());
+        $this->assertEquals(
+            [
+                'array_value' => 'value',
+                'array_configured_instance' => new $sharedType(),
+                'array_configured_array' => [
+                    'array_array_value' => 'value',
+                    'array_array_configured_instance' => new $nonSharedType(),
+                ],
+                'array_global_argument' => null,
+                'array_global_existing_argument' => 'GLOBAL_ARGUMENT',
+                'array_global_argument_def' => 'DEFAULT_VALUE'
+            ],
+            $result->getValueArray()
+        );
+        $this->assertEquals('GLOBAL_ARGUMENT', $result->getGlobalValue());
+        $this->assertNull($result->getNullValue());
+    }
+
+    /**
+     * Test create get arguments in runtime
+     */
+    public function testCreateGetArgumentsInRuntime(): void
+    {
+        // Stub OM to create test assets
+        $this->config->method('isShared')->willReturn(true);
+        $this->objectManagerMock->method('get')->willReturnMap(
+            [
+                [DependencyTesting::class, new DependencyTesting()],
+                [DependencySharedTesting::class, new DependencySharedTesting()]
+            ]
+        );
+
+        // Simulate case where compiled DI config not found
+        $type = SimpleClassTesting::class;
+        $this->config->method('getArguments')->willReturn(null);
+        $this->config->method('getInstanceType')->willReturnArgument(0);
+        $this->definitionsMock->expects($this->once())
+            ->method('getParameters')
+            ->with($type)
+            ->willReturn($this->getRuntimeParameters());
+
+        $sharedType = DependencySharedTesting::class;
+        $nonSharedType = DependencyTesting::class;
+
+        // Run SUT
+        /** @var SimpleClassTesting $result */
+        $result = $this->factory->create($type, []);
+
+        $this->assertInstanceOf($type, $result);
+        $this->assertInstanceOf($sharedType, $result->getSharedDependency());
+        $this->assertInstanceOf($nonSharedType, $result->getNonSharedDependency());
+        $this->assertEquals('value', $result->getValue());
+        $this->assertEquals(['default_value1', 'default_value2'], $result->getValueArray());
+        $this->assertSame('', $result->getGlobalValue());
+        $this->assertNull($result->getNullValue());
+    }
+
+    /**
+     * Returns simple config with default constructor values for
+     * \Magento\Framework\ObjectManager\Test\Unit\Factory\Fixture\Compiled\SimpleClassTesting
+     *
+     * @return array
+     */
+    private function getSimpleConfig(): array
+    {
+        return [
+            'nonSharedDependency' => [
+                '_ins_' => DependencyTesting::class,
+            ],
+            'sharedDependency' => [
+                '_i_' => DependencySharedTesting::class,
+            ],
+            'value' => [
+                '_v_' => 'value',
+            ],
+            'globalValue' => [
+                '_a_' => 'globalValue',
+                '_d_' => null
+            ],
+            'nullValue' => [
+                '_vn_' => true
+            ]
+        ];
+    }
+
+    /**
+     * Returns config for \Magento\Framework\ObjectManager\Test\Unit\Factory\Fixture\Compiled\SimpleClassTesting
+     * with non-default nested array value for the $value_array parameter
+     *
+     * @return array
+     */
+    private function getInvalidSimpleConfig(): array
+    {
+        $config = $this->getSimpleConfig();
+        //Add not existing parameter
+        $config['value_array'] = [
+            '_v_' => ['default_value1', 'default_value2'],
+        ];
+
+        return $config;
+    }
+
+    /**
+     * Returns config for \Magento\Framework\ObjectManager\Test\Unit\Factory\Fixture\Compiled\SimpleClassTesting
+     * with non-default nested array value for the $value_array parameter
+     *
+     * @return array
+     */
+    private function getSimpleNestedConfig(): array
+    {
+        return [
+            'nonSharedDependency' => [
+                '_ins_' => DependencyTesting::class,
+            ],
+            'sharedDependency' => [
+                '_i_' => DependencySharedTesting::class,
+            ],
+            'value' => [
+                '_v_' => 'value',
+            ],
+            'valueArray' => [
+                '_vac_' => [
+                    'array_value' => 'value',
+                    'array_configured_instance' => [
+                        '_i_' => DependencySharedTesting::class,
+                    ],
+                    'array_configured_array' => [
+                        'array_array_value' => 'value',
+                        'array_array_configured_instance' => [
+                            '_ins_' => DependencyTesting::class,
+                        ],
+                    ],
+                    'array_global_argument' => [
+                        '_a_' => 'global_argument_configured',
+                        '_d_' => null
+                    ],
+                    'array_global_existing_argument' => [
+                        '_a_' => 'array_global_existing_argument',
+                        '_d_' => null
+                    ],
+                    'array_global_argument_def' => [
+                        '_a_' => 'array_global_argument_def',
+                        '_d_' => 'DEFAULT_VALUE'
+                    ]
+                ],
+            ],
+            'globalValue' => [
+                '_a_' => 'globalValue',
+                '_d_' => null
+            ],
+            'nullValue' => [
+                '_vn_' => true
+            ]
+        ];
+    }
+
+    /**
+     * Returns mock parameter list for
+     * \Magento\Framework\ObjectManager\Test\Unit\Factory\Fixture\Compiled\SimpleClassTesting
+     * as would be found by \Magento\Framework\ObjectManager\DefinitionInterface
+     *
+     * @return array
+     */
+    private function getRuntimeParameters(): array
+    {
+        return [
+            0 => [
+                0 => 'nonSharedDependency',
+                1 => DependencyTesting::class,
+                2 => true,
+                3 => null,
+                4 => false,
+            ],
+            1 => [
+                0 => 'sharedDependency',
+                1 => DependencySharedTesting::class,
+                2 => true,
+                3 => null,
+                4 => false,
+            ],
+            2 => [
+                0 => 'value',
+                1 => null,
+                2 => false,
+                3 => 'value',
+                4 => false,
+            ],
+            3 => [
+                0 => 'valueArray',
+                1 => null,
+                2 => false,
+                3 => [
+                    0 => 'default_value1',
+                    1 => 'default_value2',
+                ],
+                4 => false,
+            ],
+            4 => [
+                0 => 'globalValue',
+                1 => null,
+                2 => false,
+                3 => '',
+                4 => false,
+            ],
+            5 => [
+                0 => 'nullValue',
+                1 => null,
+                2 => false,
+                3 => null,
+                4 => false,
+            ],
+        ];
+    }
+
+    /**
+     * On PHP 8.4 the factory should return an uninitialized lazy ghost for a lazy-eligible
+     * type when the call-time argument list is empty and the config is LazyTypeAwareInterface.
+     * Property access realizes the ghost via the constructor.
+     */
+    public function testCreateReturnsLazyGhostOnPhp84(): void
+    {
+        if (PHP_VERSION_ID < 80400) {
+            $this->markTestSkipped('newLazyGhost is only available on PHP 8.4+.');
+        }
+
+        $config = $this->createMockForIntersectionOfInterfaces(
+            [ConfigInterface::class, LazyTypeAwareInterface::class]
+        );
+        $config->method('getInstanceType')->willReturn(LazyEligibleType::class);
+        $config->method('getArguments')->willReturn(null);
+        $config->method('isNonLazyType')->willReturn(false);
+
+        $shared = [];
+        $factory = new Compiled($config, $shared, []);
+        $factory->setObjectManager($this->objectManagerMock);
+        $this->objectManager->setBackwardCompatibleProperty($factory, 'definitions', $this->definitionsMock);
+        $this->definitionsMock->method('getParameters')->willReturn([]);
+
+        $result = $factory->create('requestedType', []);
+
+        $this->assertInstanceOf(LazyEligibleType::class, $result);
+        $reflection = new \ReflectionClass(LazyEligibleType::class);
+        $this->assertTrue(
+            $reflection->isUninitializedLazyObject($result),
+            'Expected the factory to return an uninitialized lazy ghost.'
+        );
+
+        // Property access realizes the ghost via the constructor initializer.
+        $this->assertTrue($result->constructorCalled);
+        $this->assertFalse($reflection->isUninitializedLazyObject($result));
+    }
+
+    /**
+     * Setting `lazy_object_loading_disabled => true` in env.php (forwarded into the factory's
+     * globalArguments at bootstrap) must short-circuit the lazy-ghost path entirely, even when
+     * the type is otherwise lazy-eligible. This is the runtime kill-switch — it has to take
+     * effect without recompiling the DI cache.
+     */
+    public function testCreateUsesEagerPathWhenKillSwitchIsTrue(): void
+    {
+        if (PHP_VERSION_ID < 80400) {
+            $this->markTestSkipped('Eager-vs-lazy distinction only matters on PHP 8.4+.');
+        }
+
+        $config = $this->createMockForIntersectionOfInterfaces(
+            [ConfigInterface::class, LazyTypeAwareInterface::class]
+        );
+        $config->method('getInstanceType')->willReturn(LazyEligibleType::class);
+        $config->method('getArguments')->willReturn(null);
+        $config->method('isNonLazyType')->willReturn(false);
+
+        $shared = [];
+        $factory = new Compiled($config, $shared, ['lazy_object_loading_disabled' => true]);
+        $factory->setObjectManager($this->objectManagerMock);
+        $this->objectManager->setBackwardCompatibleProperty($factory, 'definitions', $this->definitionsMock);
+        $this->definitionsMock->method('getParameters')->willReturn([]);
+
+        $result = $factory->create('requestedType', []);
+
+        $this->assertInstanceOf(LazyEligibleType::class, $result);
+        $reflection = new \ReflectionClass(LazyEligibleType::class);
+        $this->assertFalse(
+            $reflection->isUninitializedLazyObject($result),
+            'Expected an eagerly constructed instance when the kill-switch is set.'
+        );
+        $this->assertTrue($result->constructorCalled);
+    }
+
+    /**
+     * When isNonLazyType returns true, even on PHP 8.4 the factory must take the eager
+     * path and return a fully initialized instance (no ghost).
+     */
+    public function testCreateUsesEagerPathWhenIsNonLazyTypeIsTrue(): void
+    {
+        if (PHP_VERSION_ID < 80400) {
+            $this->markTestSkipped('Eager-vs-lazy distinction only matters on PHP 8.4+.');
+        }
+
+        $config = $this->createMockForIntersectionOfInterfaces(
+            [ConfigInterface::class, LazyTypeAwareInterface::class]
+        );
+        $config->method('getInstanceType')->willReturn(LazyEligibleType::class);
+        $config->method('getArguments')->willReturn(null);
+        $config->method('isNonLazyType')->willReturn(true);
+
+        $shared = [];
+        $factory = new Compiled($config, $shared, []);
+        $factory->setObjectManager($this->objectManagerMock);
+        $this->objectManager->setBackwardCompatibleProperty($factory, 'definitions', $this->definitionsMock);
+        $this->definitionsMock->method('getParameters')->willReturn([]);
+
+        $result = $factory->create('requestedType', []);
+
+        $this->assertInstanceOf(LazyEligibleType::class, $result);
+        $reflection = new \ReflectionClass(LazyEligibleType::class);
+        $this->assertFalse(
+            $reflection->isUninitializedLazyObject($result),
+            'Expected an eagerly constructed instance when isNonLazyType returns true.'
+        );
+        $this->assertTrue($result->constructorCalled);
+    }
+}

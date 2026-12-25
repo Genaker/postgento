@@ -1,0 +1,135 @@
+<?php
+/**
+ * Copyright 2015 Adobe
+ * All Rights Reserved.
+ */
+declare(strict_types=1);
+
+namespace Magento\Framework\Controller\Test\Unit\Result;
+
+use Magento\Framework\App\Response\HttpInterface as HttpResponseInterface;
+use Magento\Framework\App\Response\RedirectInterface;
+use Magento\Framework\Controller\Result\Redirect;
+use Magento\Framework\UrlInterface;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+
+class RedirectTest extends TestCase
+{
+    /** @var Redirect */
+    protected $redirect;
+
+    /** @var RedirectInterface|MockObject */
+    protected $redirectInterface;
+
+    /** @var UrlInterface|MockObject */
+    protected $urlBuilder;
+
+    /** @var UrlInterface|MockObject */
+    protected $urlInterface;
+
+    /** @var HttpResponseInterface|MockObject */
+    protected $response;
+
+    protected function setUp(): void
+    {
+        $this->redirectInterface = $this->createMock(RedirectInterface::class);
+        $this->urlBuilder = $this->createMock(UrlInterface::class);
+        $this->urlInterface = $this->createMock(UrlInterface::class);
+        $this->response = $this->createMock(HttpResponseInterface::class);
+        $this->redirect = new Redirect($this->redirectInterface, $this->urlInterface);
+    }
+
+    public function testSetRefererUrl()
+    {
+        $this->redirectInterface->expects($this->once())->method('getRefererUrl');
+        $this->assertInstanceOf(
+            Redirect::class,
+            $this->redirect->setRefererUrl()
+        );
+    }
+
+    public function testSetRefererOrBaseUrl()
+    {
+        $this->redirectInterface->expects($this->once())->method('getRedirectUrl');
+        $this->assertInstanceOf(
+            Redirect::class,
+            $this->redirect->setRefererOrBaseUrl()
+        );
+    }
+
+    public function testSetUrl()
+    {
+        $url = 'http://test.com';
+        $this->assertInstanceOf(Redirect::class, $this->redirect->setUrl($url));
+    }
+
+    public function testGetUrlReturnsUrlSetViaSetUrl(): void
+    {
+        $url = 'https://example.com/catalog/product/view/id/1';
+        $this->redirect->setUrl($url);
+        $this->assertSame($url, $this->redirect->getUrl());
+    }
+
+    public function testGetUrlReturnsUrlSetViaSetPath(): void
+    {
+        $path   = 'catalog/product/view';
+        $params = ['id' => 1];
+        $expectedUrl = 'https://example.com/catalog/product/view/id/1';
+
+        $this->redirectInterface->method('updatePathParams')->with($params)->willReturn($params);
+        $this->urlInterface->method('getUrl')->with($path, $params)->willReturn($expectedUrl);
+
+        $this->redirect->setPath($path, $params);
+        $this->assertSame($expectedUrl, $this->redirect->getUrl());
+    }
+
+    public function testGetUrlReturnsEmptyStringWhenNotSet(): void
+    {
+        $this->assertSame('', $this->redirect->getUrl());
+    }
+
+    public function testSetPath()
+    {
+        $path = 'test/path';
+        $params = ['one' => 1, 'two' => 2];
+        $this->redirectInterface->expects($this->once())->method('updatePathParams')->with($params)->willReturn(
+            $params
+        );
+        $this->assertInstanceOf(
+            Redirect::class,
+            $this->redirect->setPath($path, $params)
+        );
+    }
+
+    /**
+     * @return array
+     */
+    public static function httpRedirectResponseStatusCodes()
+    {
+        return [
+            [302, null],
+            [302, 302],
+            [303, 303]
+        ];
+    }
+
+    /**
+     * @param int $expectedStatusCode
+     * @param int|null $actualStatusCode     */
+    #[DataProvider('httpRedirectResponseStatusCodes')]
+    public function testRender($expectedStatusCode, $actualStatusCode)
+    {
+        $url = 'http://test.com';
+        $this->redirect->setUrl($url);
+        $this->redirect->setHttpResponseCode($actualStatusCode);
+
+        $this->response
+            ->expects($this->once())
+            ->method('setRedirect')
+            ->with($url, $expectedStatusCode);
+
+        $this->redirect->renderResult($this->response);
+    }
+}

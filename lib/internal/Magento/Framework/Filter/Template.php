@@ -1,0 +1,624 @@
+<?php
+/**
+ * Copyright 2014 Adobe
+ * All Rights Reserved.
+ */
+
+namespace Magento\Framework\Filter;
+
+use InvalidArgumentException;
+use Laminas\Filter\FilterInterface;
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\Filter\DirectiveProcessor\DependDirective;
+use Magento\Framework\Filter\DirectiveProcessor\ForDirective;
+use Magento\Framework\Filter\DirectiveProcessor\IfDirective;
+use Magento\Framework\Filter\DirectiveProcessor\LegacyDirective;
+use Magento\Framework\Filter\DirectiveProcessor\TemplateDirective;
+use Magento\Framework\Filter\DirectiveProcessor\VarDirective;
+use Magento\Framework\Stdlib\StringUtils;
+use Magento\Framework\Filter\Template\DirectiveOutputNeutralizer;
+use Magento\Framework\Filter\Template\SignatureProvider;
+use Magento\Framework\Filter\Template\FilteringDepthMeter;
+use Magento\Framework\Filter\Template\DeferredDirectiveRegistry;
+
+/**
+ * Template constructions filter
+ *
+ * @api
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ * @since 100.0.2
+ */
+class Template implements FilterInterface
+{
+    /**
+     * Construction regular expression
+     *
+     * @deprecated Use the new Directive processors
+     */
+    public const CONSTRUCTION_PATTERN = '/{{([a-z]{0,10})(.*?)}}(?:(.*?)(?:{{\/(?:\\1)}}))?/si';
+
+    /**
+     * Construction `depend` regular expression
+     *
+     * @deprecated Use the new Directive processors
+     */
+    public const CONSTRUCTION_DEPEND_PATTERN = '/{{depend\s*(.*?)}}(.*?){{\\/depend\s*}}/si';
+
+    /**
+     * Construction `if` regular expression
+     *
+     * @deprecated Use the new Directive processors
+     */
+    public const CONSTRUCTION_IF_PATTERN = '/{{if\s*(.*?)}}(.*?)({{else}}(.*?))?{{\\/if\s*}}/si';
+
+    /**
+     * Construction `template` regular expression
+     *
+     * @deprecated Use the new Directive processors
+     */
+    public const CONSTRUCTION_TEMPLATE_PATTERN = '/{{(template)(.*?)}}/si';
+
+    /**
+     * Construction `for` regular expression
+     *
+     * @deprecated Use the new Directive processors
+     */
+    public const LOOP_PATTERN = '/{{for(?P<loopItem>.*? )(in)(?P<loopData>.*?)}}(?P<loopBody>.*?){{\/for}}/si';
+
+    /**
+     * @var array
+     */
+    private $afterFilterCallbacks = [];
+
+    /**
+     * Assigned template variables
+     *
+     * @var array
+     */
+    protected $templateVars = [];
+
+    /**
+     * @var callable|null
+     */
+    protected $templateProcessor = null;
+
+    /**
+     * @var StringUtils
+     */
+    protected $string;
+
+    /**
+     * @var DirectiveProcessorInterface[]
+     */
+    private $directiveProcessors;
+
+    /**
+     * @var bool
+     */
+    private $strictMode = true;
+
+    /**
+     * @var VariableResolverInterface|null
+     */
+    private $variableResolver;
+
+    /**
+     * @var SignatureProvider|null
+     * @deprecated Signature-based deferral was superseded by out-of-band deferral via
+     *             DeferredDirectiveRegistry. Still consumed by DirectiveOutputNeutralizer.
+     * @see DeferredDirectiveRegistry
+     */
+    private $signatureProvider;
+
+    /**
+     * @var FilteringDepthMeter|null
+     */
+    private $filteringDepthMeter;
+
+    /**
+     * @var DirectiveOutputNeutralizer|null
+     */
+    private $directiveOutputNeutralizer;
+
+    /**
+     * @var DeferredDirectiveRegistry|null
+     */
+    private $deferredDirectiveRegistry;
+
+    /**
+     * @param StringUtils $string
+     * @param array $variables
+     * @param DirectiveProcessorInterface[] $directiveProcessors
+     * @param VariableResolverInterface|null $variableResolver
+     * @param SignatureProvider|null $signatureProvider
+     * @param FilteringDepthMeter|null $filteringDepthMeter
+     * @param DirectiveOutputNeutralizer|null $directiveOutputNeutralizer
+     * @param DeferredDirectiveRegistry|null $deferredDirectiveRegistry
+     */
+    public function __construct(
+        StringUtils $string,
+        $variables = [],
+        $directiveProcessors = [],
+        ?VariableResolverInterface $variableResolver = null,
+        ?SignatureProvider $signatureProvider = null,
+        ?FilteringDepthMeter $filteringDepthMeter = null,
+        ?DirectiveOutputNeutralizer $directiveOutputNeutralizer = null,
+        ?DeferredDirectiveRegistry $deferredDirectiveRegistry = null
+    ) {
+        $this->string = $string;
+        $this->setVariables($variables);
+        $this->directiveProcessors = $directiveProcessors;
+        $this->variableResolver = $variableResolver ?? ObjectManager::getInstance()
+                ->get(VariableResolverInterface::class);
+
+        $this->signatureProvider = $signatureProvider ?? ObjectManager::getInstance()
+                ->get(SignatureProvider::class);
+
+        $this->filteringDepthMeter = $filteringDepthMeter ?? ObjectManager::getInstance()
+                ->get(FilteringDepthMeter::class);
+
+        $this->directiveOutputNeutralizer = $directiveOutputNeutralizer ?? ObjectManager::getInstance()
+                ->get(DirectiveOutputNeutralizer::class);
+
+        $this->deferredDirectiveRegistry = $deferredDirectiveRegistry ?? ObjectManager::getInstance()
+                ->get(DeferredDirectiveRegistry::class);
+
+        if (empty($directiveProcessors)) {
+            $this->directiveProcessors = [
+                'depend' => ObjectManager::getInstance()->get(DependDirective::class),
+                'if' => ObjectManager::getInstance()->get(IfDirective::class),
+                'template' => ObjectManager::getInstance()->get(TemplateDirective::class),
+                'legacy' => ObjectManager::getInstance()->get(LegacyDirective::class),
+            ];
+        }
+    }
+
+    /**
+     * Set the template variables available to be resolved in this template via variable resolver directives
+     *
+     * @param array $variables
+     * @return \Magento\Framework\Filter\Template
+     */
+    public function setVariables(array $variables)
+    {
+        foreach ($variables as $name => $value) {
+            $this->templateVars[$name] = $value;
+        }
+        return $this;
+    }
+
+    /**
+     * Sets the processor for template directive.
+     *
+     * @param callable $callback it must return string
+     * @return $this
+     */
+    public function setTemplateProcessor(callable $callback)
+    {
+        $this->templateProcessor = $callback;
+        return $this;
+    }
+
+    /**
+     * Sets the processor for template directive.
+     *
+     * @return callable|null
+     */
+    public function getTemplateProcessor()
+    {
+        return is_callable($this->templateProcessor) ? $this->templateProcessor : null;
+    }
+
+    /**
+     * Filter the string as template.
+     *
+     * @param string $value
+     * @return string
+     *
+     * @throws \Exception
+     */
+    public function filter($value)
+    {
+        if (!is_string($value)) {
+            throw new InvalidArgumentException(__(
+                'Argument \'value\' must be type of string, %1 given.',
+                gettype($value)
+            )->render());
+        }
+
+        $this->filteringDepthMeter->descend();
+
+        try {
+            // Processing of template directives.
+            $value = $this->resolveDirectives($value);
+
+            // At the root template, resolve directives that child templates deferred to it.
+            if ($this->filteringDepthMeter->showMark() === 1) {
+                $value = $this->resolveDeferredDirectives($value);
+            }
+
+            $value = $this->afterFilter($value);
+        } finally {
+            // The depth meter and the deferral registry are shared for the whole process. A directive
+            // that throws must not leave them behind, or every later template filtered in the same
+            // process is no longer treated as the root and emits unresolved deferral placeholders.
+            if ($this->filteringDepthMeter->showMark() === 1) {
+                $this->deferredDirectiveRegistry->clear();
+            }
+            $this->filteringDepthMeter->ascend();
+            // afterFilter() resets the callbacks only on success. The callbacks of a failed render must not
+            // run on the next value that this instance filters.
+            $this->resetAfterFilterCallbacks();
+        }
+
+        return $value;
+    }
+
+    /**
+     * Defers a directive to the root template and returns the placeholder that represents it.
+     *
+     * Kept public (upstream declares this protected): Mage-OS 3.5.0 shipped a public
+     * deferToParent() so that directive processors - not only Template subclasses - can
+     * declare a deferral. Narrowing it here would break any processor that calls it.
+     *
+     * @param string $directive
+     * @return string
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    public function deferToParent(string $directive): string
+    {
+        return $this->deferredDirectiveRegistry->defer($directive);
+    }
+
+    /**
+     * Resolves directives that child templates deferred to the root template.
+     *
+     * @param string $value
+     * @return string
+     * @throws \Exception
+     */
+    private function resolveDeferredDirectives(string $value): string
+    {
+        foreach ($this->deferredDirectiveRegistry->getAll() as $placeholder => $directive) {
+            if (strpos($value, $placeholder) === false) {
+                continue;
+            }
+
+            $value = str_replace($placeholder, $this->resolveDirectives($directive), $value);
+        }
+
+        // A directive that defers again at the root template has no parent left to resolve
+        // it, which would leave an internal placeholder in the output. Emit the directive
+        // itself instead, matching the behaviour before out-of-band deferral.
+        foreach ($this->deferredDirectiveRegistry->getAll() as $placeholder => $directive) {
+            $value = str_replace($placeholder, $directive, $value);
+        }
+
+        $this->deferredDirectiveRegistry->clear();
+
+        return $value;
+    }
+
+    /**
+     * Processes directives and applies the results produced by each directive to the given value.
+     *
+     * @param string $value
+     *
+     * @return string
+     *
+     * @throws InvalidArgumentException
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    private function resolveDirectives(string $value): string
+    {
+        $results = [];
+
+        foreach ($this->directiveProcessors as $directiveProcessor) {
+            if (!$directiveProcessor instanceof DirectiveProcessorInterface) {
+                throw new InvalidArgumentException(
+                    'Directive processors must implement ' . DirectiveProcessorInterface::class
+                );
+            }
+
+            $pattern = $directiveProcessor->getRegularExpression();
+
+            if (preg_match_all($pattern, $value, $constructions, PREG_SET_ORDER)) {
+                foreach ($constructions as $construction) {
+                    $replacedValue = $directiveProcessor->process($construction, $this, $this->templateVars);
+
+                    if ($replacedValue !== $construction[0]) {
+                        // Resolved output is data: encode directive openers. Deferred directives pass through.
+                        $replacedValue = $this->directiveOutputNeutralizer->neutralize($replacedValue);
+                    }
+
+                    $result = [
+                        'directive' => $construction[0],
+                        'output' => $replacedValue
+                    ];
+
+                    if (count($this->afterFilterCallbacks) > 0) {
+                        $result['callbacks'] = $this->afterFilterCallbacks;
+
+                        $this->resetAfterFilterCallbacks();
+                    }
+
+                    $results[] = $result;
+                }
+            }
+        }
+
+        return $this->applyDirectivesResults($value, array_unique($results, SORT_REGULAR));
+    }
+
+    /**
+     * Applies results produced by directives.
+     *
+     * @param string $value
+     * @param array $results
+     *
+     * @return string
+     */
+    private function applyDirectivesResults(string $value, array $results): string
+    {
+        $processedResults = [];
+
+        foreach ($results as $result) {
+            foreach ($processedResults as $processedResult) {
+                $result['directive'] = str_replace(
+                    $processedResult['directive'],
+                    $processedResult['output'],
+                    $result['directive']
+                );
+            }
+
+            $value = str_replace($result['directive'], $result['output'], $value);
+
+            if (isset($result['callbacks'])) {
+                foreach ($result['callbacks'] as $callback) {
+                    $this->addAfterFilterCallback($callback);
+                }
+            }
+
+            $processedResults[] = $result;
+        }
+
+        return $value;
+    }
+
+    /**
+     * Runs callbacks that have been added to filter content after directive processing is finished.
+     *
+     * @param string $value
+     * @return string
+     */
+    protected function afterFilter($value)
+    {
+        foreach ($this->afterFilterCallbacks as $callback) {
+            $value = call_user_func($callback, $value);
+        }
+        // Since a single instance of this class can be used to filter content multiple times, reset callbacks to
+        // prevent callbacks running for unrelated content (e.g., email subject and email body)
+        $this->resetAfterFilterCallbacks();
+        return $value;
+    }
+
+    /**
+     * Adds a callback to run after main filtering has happened.
+     *
+     * Callback must accept a single argument and return a string of the processed value.
+     *
+     * @param callable $afterFilterCallback
+     * @return $this
+     */
+    public function addAfterFilterCallback(callable $afterFilterCallback)
+    {
+        // Only add callback if it doesn't already exist
+        if (in_array($afterFilterCallback, $this->afterFilterCallbacks)) {
+            return $this;
+        }
+
+        $this->afterFilterCallbacks[] = $afterFilterCallback;
+        return $this;
+    }
+
+    /**
+     * Resets the after filter callbacks
+     *
+     * @return $this
+     */
+    protected function resetAfterFilterCallbacks()
+    {
+        $this->afterFilterCallbacks = [];
+        return $this;
+    }
+
+    /**
+     * Process {{var}} directive regex match
+     *
+     * @param string[] $construction
+     * @return string
+     * @deprecated 102.0.4 Use the directive interfaces instead
+     * @see \Magento\Framework\View\TemplateEngine\Xhtml\Compiler\Directive\DirectiveInterface
+     */
+    public function varDirective($construction)
+    {
+        $directive = $this->directiveProcessors['var'] ?? ObjectManager::getInstance()
+            ->get(VarDirective::class);
+
+        return $directive->process($construction, $this, $this->templateVars);
+    }
+
+    /**
+     * Process {{for}} directive regex match
+     *
+     * @param string[] $construction
+     * @return string
+     * @deprecated 102.0.4 Use the directive interfaces instead
+     * @see \Magento\Framework\View\TemplateEngine\Xhtml\Compiler\Directive\DirectiveInterface
+     */
+    public function forDirective($construction)
+    {
+        $directive = $this->directiveProcessors['for'] ?? ObjectManager::getInstance()
+            ->get(ForDirective::class);
+
+        preg_match($directive->getRegularExpression(), $construction[0] ?? '', $specificConstruction);
+
+        return $directive->process($specificConstruction, $this, $this->templateVars);
+    }
+
+    /**
+     * Allows templates to be included inside other templates
+     *
+     * Usage:
+     *
+     *     {{template config_path="<PATH>"}}
+     *
+     * <PATH> equals the XPATH to the system configuration value that contains the value of the template.
+     * This directive is useful to include things like a global header/footer.
+     *
+     * @param string[] $construction
+     * @return mixed
+     * @deprecated 102.0.4 Use the directive interfaces instead
+     * @see \Magento\Framework\View\TemplateEngine\Xhtml\Compiler\Directive\DirectiveInterface
+     */
+    public function templateDirective($construction)
+    {
+        $directive = $this->directiveProcessors['template'] ?? ObjectManager::getInstance()
+            ->get(TemplateDirective::class);
+
+        return $directive->process($construction, $this, $this->templateVars);
+    }
+
+    /**
+     * Get depend directive
+     *
+     * @param string[] $construction
+     * @return string
+     * @deprecated 102.0.4 Use the directive interfaces instead
+     * @see \Magento\Framework\View\TemplateEngine\Xhtml\Compiler\Directive\DirectiveInterface
+     */
+    public function dependDirective($construction)
+    {
+        $directive = $this->directiveProcessors['depend'] ?? ObjectManager::getInstance()
+            ->get(DependDirective::class);
+
+        preg_match($directive->getRegularExpression(), $construction[0] ?? '', $specificConstruction);
+
+        return $directive->process($specificConstruction, $this, $this->templateVars);
+    }
+
+    /**
+     * If directive
+     *
+     * @param string[] $construction
+     * @return string
+     * @deprecated 102.0.4 Use the directive interfaces instead
+     * @see \Magento\Framework\View\TemplateEngine\Xhtml\Compiler\Directive\DirectiveInterface
+     */
+    public function ifDirective($construction)
+    {
+        $directive = $this->directiveProcessors['if'] ?? ObjectManager::getInstance()
+            ->get(IfDirective::class);
+
+        preg_match($directive->getRegularExpression(), $construction[0] ?? '', $specificConstruction);
+
+        return $directive->process($specificConstruction, $this, $this->templateVars);
+    }
+
+    /**
+     * Return associative array of parameters.
+     *
+     * @param string $value raw parameters
+     * @return array
+     * @deprecated 102.0.4 Use the directive interfaces instead
+     * @see \Magento\Framework\View\TemplateEngine\Xhtml\Compiler\Directive\DirectiveInterface
+     */
+    protected function getParameters($value)
+    {
+        $tokenizer = new Template\Tokenizer\Parameter();
+        $tokenizer->setString($value);
+        $params = $tokenizer->tokenize();
+        foreach ($params as $key => $value) {
+            if ($value !== null && substr($value, 0, 1) === '$') {
+                $params[$key] = $this->getVariable(substr($value, 1), null);
+            }
+        }
+        return $params;
+    }
+
+    /**
+     * Resolve a variable's value for a given var directive construction
+     *
+     * @param string $value raw parameters
+     * @param string $default default value
+     * @return string
+     * @deprecated 102.0.4 Use \Magento\Framework\Filter\VariableResolverInterface instead
+     * @see \Magento\Framework\Filter\VariableResolverInterface
+     */
+    protected function getVariable($value, $default = '{no_value_defined}')
+    {
+        \Magento\Framework\Profiler::start('email_template_processing_variables');
+        $result = $this->variableResolver->resolve($value, $this, $this->templateVars) ?? $default;
+        \Magento\Framework\Profiler::stop('email_template_processing_variables');
+
+        return $result;
+    }
+
+    /**
+     * Loops over a set of stack args to process variables into array argument values
+     *
+     * @param array $stack
+     * @return array
+     * @deprecated 102.0.4 Use new directive processor interfaces
+     * @see \Magento\Framework\Filter\DirectiveProcessorInterface
+     */
+    protected function getStackArgs($stack)
+    {
+        foreach ($stack as $i => $value) {
+            if (is_array($value)) {
+                $stack[$i] = $this->getStackArgs($value);
+            } elseif ($value !== null && substr($value, 0, 1) === '$') {
+                $stack[$i] = $this->getVariable(substr($value, 1), null);
+            }
+        }
+        return $stack;
+    }
+
+    /**
+     * Change the operating mode for filtering and return the previous mode
+     *
+     * Returning the previous value makes it easy to perform single operations in a single mode:
+     *
+     * <code>
+     * $previousMode = $filter->setStrictMode(true);
+     * $filter->filter($value);
+     * $filter->setStrictMode($previousMode);
+     * </code>
+     *
+     * @param bool $strictMode Enable strict parsing of directives
+     * @return bool The previous mode from before the change
+     * @since 102.0.4
+     * @deprecated The method is not in use anymore.
+     * @see no alternatives
+     */
+    public function setStrictMode(bool $strictMode): bool
+    {
+        $current = $this->strictMode;
+        $this->strictMode = $strictMode;
+
+        return $current;
+    }
+
+    /**
+     * Return if the template is rendered with strict directive processing
+     *
+     * @return bool
+     * @since 102.0.4
+     * @deprecated
+     * @see no alternatives
+     */
+    public function isStrictMode(): bool
+    {
+        return $this->strictMode;
+    }
+}

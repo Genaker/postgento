@@ -1,0 +1,356 @@
+<?php
+/**
+ * Copyright 2016 Adobe
+ * All Rights Reserved.
+ */
+namespace Magento\Framework\Amqp;
+
+use Closure;
+use Exception;
+use Magento\Framework\MessageQueue\ConnectionLostException;
+use Magento\Framework\MessageQueue\EnvelopeFactory;
+use Magento\Framework\MessageQueue\EnvelopeInterface;
+use Magento\Framework\MessageQueue\QueueInterface;
+use Magento\Framework\Phrase;
+use PhpAmqpLib\Channel\AMQPChannel;
+use PhpAmqpLib\Exception\AMQPTimeoutException;
+use PhpAmqpLib\Message\AMQPMessage;
+use Psr\Log\LoggerInterface;
+
+/**
+ * @api
+ * @since 103.0.0
+ */
+class Queue implements QueueInterface
+{
+    /**
+     * AMQP basic.qos prefetch-count is a 16-bit unsigned field.
+     */
+    private const MAX_PREFETCH_COUNT = 65535;
+
+    /**
+     * @var Config
+     */
+    private $amqpConfig;
+
+    /**
+     * @var string
+     */
+    private $queueName;
+
+    /**
+     * @var EnvelopeFactory
+     */
+    private $envelopeFactory;
+
+    /**
+     * @var LoggerInterface
+     */
+    private $logger;
+
+    /**
+     * The prefetch value is used to specify how many messages that are being sent to the consumer at the same time.
+     * @see https://www.rabbitmq.com/consumer-prefetch.html
+     * @var int
+     */
+    private $prefetchCount;
+
+    /**
+     * Initialize dependencies.
+     *
+     * @param Config $amqpConfig
+     * @param EnvelopeFactory $envelopeFactory
+     * @param string $queueName
+     * @param LoggerInterface $logger
+     * @param int $prefetchCount
+     */
+    public function __construct(
+        Config $amqpConfig,
+        EnvelopeFactory $envelopeFactory,
+        $queueName,
+        LoggerInterface $logger,
+        $prefetchCount = 100
+    ) {
+        $this->amqpConfig = $amqpConfig;
+        $this->queueName = $queueName;
+        $this->envelopeFactory = $envelopeFactory;
+        $this->logger = $logger;
+        $this->prefetchCount = (int)$prefetchCount;
+    }
+
+    /**
+     * @inheritdoc
+     * @since 103.0.0
+     */
+    public function dequeue()
+    {
+        $envelope = null;
+        $channel = $this->amqpConfig->getChannel();
+        // @codingStandardsIgnoreStart
+        /** @var AMQPMessage $message */
+        try {
+            $message = $channel->basic_get($this->queueName);
+        } catch (Exception $exception) {
+            throw new ConnectionLostException(
+                $exception->getMessage(),
+                $exception->getCode(),
+                $exception
+            );
+        }
+
+        if ($message !== null) {
+            $properties = array_merge(
+                $message->get_properties(),
+                [
+                    'topic_name' => $message->delivery_info['routing_key'],
+                    'delivery_tag' => $message->delivery_info['delivery_tag'],
+                    'delivery_channel' => $message->getChannel(),
+                ]
+            );
+            $envelope = $this->envelopeFactory->create(['body' => $message->body, 'properties' => $properties]);
+        }
+
+        // @codingStandardsIgnoreEnd
+        return $envelope;
+    }
+
+    /**
+     * @inheritdoc
+     * @since 103.0.0
+     */
+    public function acknowledge(EnvelopeInterface $envelope)
+    {
+        $properties = $envelope->getProperties();
+        $channel = $this->amqpConfig->getChannel();
+        // @codingStandardsIgnoreStart
+        try {
+            $this->validateChannel($properties, $channel, 'ack');
+            $channel->basic_ack($properties['delivery_tag']);
+        } catch (Exception $exception) {
+            throw new ConnectionLostException(
+                $exception->getMessage(),
+                $exception->getCode(),
+                $exception
+            );
+        }
+        // @codingStandardsIgnoreEnd
+    }
+
+    /**
+     * Subscribe using basic_consume and stop after processing $maxMessages.
+     *
+     * Uses prefetch (basic_qos) for efficient push-based delivery instead of
+     * per-message basic_get round-trips. Respects the wait timeout so the
+     * consumer exits cleanly when the queue empties before $maxMessages.
+     *
+     * @param callable $callback
+     * @param int $maxMessages
+     * @param int $waitTimeout Seconds to wait for the next message before exiting (0 = block forever)
+     * @return void
+     * @since 103.0.0
+     */
+    public function subscribeWithLimit(callable $callback, int $maxMessages, int $waitTimeout = 1): void
+    {
+        if ($maxMessages <= 0) {
+            return;
+        }
+
+        $messagesProcessed = 0;
+        $consumerTag = '';
+
+        // @codingStandardsIgnoreStart
+        $callbackConverter = function (AMQPMessage $message) use (
+            $callback,
+            &$messagesProcessed,
+            $maxMessages,
+            &$consumerTag
+        ) {
+            $envelope = $this->createEnvelopeFromAmqpMessage($message);
+
+            try {
+                if ($callback instanceof Closure) {
+                    $callback($envelope);
+                } else {
+                    call_user_func($callback, $envelope);
+                }
+            } finally {
+                $messagesProcessed++;
+                if ($messagesProcessed >= $maxMessages) {
+                    $message->getChannel()->basic_cancel($consumerTag);
+                }
+            }
+        };
+
+        $channel = $this->amqpConfig->getChannel();
+        // A short-lived consumer should not receive more messages than it can process.
+        // AMQP treats a prefetch count of zero as unlimited, so cap that case too.
+        $prefetchCount = $this->prefetchCount > 0
+            ? min($this->prefetchCount, $maxMessages)
+            : $maxMessages;
+        $prefetchCount = min($prefetchCount, self::MAX_PREFETCH_COUNT);
+        $channel->basic_qos(0, $prefetchCount, false);
+        $consumerTag = $channel->basic_consume($this->queueName, '', false, false, false, false, $callbackConverter);
+
+        $timeout = $waitTimeout > 0 ? $waitTimeout : 0;
+        while (count($channel->callbacks)) {
+            try {
+                $channel->wait(null, false, $timeout);
+            } catch (AMQPTimeoutException $e) {
+                // No message arrived within the wait window — queue is empty or idle; exit cleanly.
+                $channel->basic_cancel($consumerTag);
+                break;
+            }
+        }
+        // @codingStandardsIgnoreEnd
+    }
+
+    /**
+     * @inheritdoc
+     * @since 103.0.0
+     */
+    public function subscribe($callback)
+    {
+        $channel = $this->amqpConfig->getChannel();
+        $callbackConverter = function (AMQPMessage $message) use ($callback) {
+            $envelope = $this->createEnvelopeFromAmqpMessage($message);
+
+            if ($callback instanceof Closure) {
+                $callback($envelope);
+            } else {
+                call_user_func($callback, $envelope);
+            }
+        };
+
+        // @codingStandardsIgnoreStart
+        $channel->basic_qos(0, $this->prefetchCount, false);
+        $channel->basic_consume($this->queueName, '', false, false, false, false, $callbackConverter);
+        // @codingStandardsIgnoreEnd
+        while (count($channel->callbacks)) {
+            $channel->wait();
+        }
+    }
+
+    /**
+     * Build an EnvelopeInterface from a raw AMQPMessage.
+     *
+     * Centralises the property mapping used by both subscribe() and
+     * subscribeWithLimit() to avoid duplication.
+     *
+     * @param AMQPMessage $message
+     * @return EnvelopeInterface
+     */
+    private function createEnvelopeFromAmqpMessage(AMQPMessage $message): EnvelopeInterface
+    {
+        // @codingStandardsIgnoreStart
+        $properties = array_merge(
+            $message->get_properties(),
+            [
+                'topic_name'      => $message->delivery_info['routing_key'],
+                'delivery_tag'    => $message->delivery_info['delivery_tag'],
+                'delivery_channel' => $message->getChannel(),
+            ]
+        );
+        // @codingStandardsIgnoreEnd
+        return $this->envelopeFactory->create(['body' => $message->body, 'properties' => $properties]);
+    }
+
+    /**
+     * @inheritdoc
+     * @since 103.0.0
+     */
+    public function reject(EnvelopeInterface $envelope, $requeue = true, $rejectionMessage = null)
+    {
+        $properties = $envelope->getProperties();
+
+        $channel = $this->amqpConfig->getChannel();
+        // @codingStandardsIgnoreStart
+        try {
+            $this->validateChannel($properties, $channel, 'reject');
+            $channel->basic_reject($properties['delivery_tag'], $requeue);
+        } catch (Exception $exception) {
+            throw new ConnectionLostException(
+                $exception->getMessage(),
+                $exception->getCode(),
+                $exception
+            );
+        }
+        // @codingStandardsIgnoreEnd
+        if ($rejectionMessage !== null) {
+            $this->logger->critical(
+                new Phrase('Message has been rejected: %message', ['message' => $rejectionMessage])
+            );
+        }
+    }
+
+    /**
+     * @inheritdoc
+     * @since 103.0.0
+     */
+    public function push(EnvelopeInterface $envelope)
+    {
+        $messageProperties = $envelope->getProperties();
+        $msg = new AMQPMessage(
+            $envelope->getBody(),
+            [
+                'correlation_id' => $messageProperties['correlation_id'],
+                'delivery_mode' => 2
+            ]
+        );
+        $this->amqpConfig->getChannel()->basic_publish($msg, '', $this->queueName);
+
+        return $msg;
+    }
+
+    /**
+     * Only subscribe queue
+     *
+     * @return void
+     */
+    public function subscribeQueue(): void
+    {
+        throw new \BadMethodCallException('subscribeQueue is not supported in amqp queue.');
+    }
+
+    /**
+     * Clear queue
+     *
+     * @return int
+     */
+    public function clearQueue(): int
+    {
+        throw new \BadMethodCallException('clearQueue is not supported in amqp queue.');
+    }
+
+    /**
+     * Get connection name
+     *
+     * @return string
+     */
+    public function getConnectionName(): string
+    {
+        return $this->amqpConfig->getConnectionName();
+    }
+
+    /**
+     * Validate that the delivery tag's channel matches the current channel.
+     *
+     * @param array $properties
+     * @param AMQPChannel $channel
+     * @param string $operation
+     * @return void
+     * @throws ConnectionLostException
+     */
+    private function validateChannel(array $properties, AMQPChannel $channel, string $operation): void
+    {
+        if (isset($properties['delivery_channel']) && $properties['delivery_channel'] instanceof AMQPChannel
+            && $properties['delivery_channel'] !== $channel
+        ) {
+            throw new ConnectionLostException(
+                sprintf(
+                    'Delivery tag channel does not match current channel; skipping %s.',
+                    $operation
+                )
+            );
+        }
+    }
+}

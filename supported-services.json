@@ -1,0 +1,25 @@
+{
+    "services": {
+        "php": [
+            8.4
+        ],
+        "composer": [
+            2
+        ],
+        "database": [
+            "mariadb:11.8"
+        ],
+        "search": [
+          "opensearch:3.4"
+        ],
+        "message_queue": [
+            "rabbitmq:4.2"
+        ],
+        "cache": [
+            "redis:7.4"
+        ],
+        "http_cache": [
+            "varnish:8.0"
+        ]
+    }
+}

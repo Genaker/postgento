@@ -1,0 +1,46 @@
+<?php
+/**
+ * Copyright 2014 Adobe
+ * All Rights Reserved.
+ */
+
+/**
+ * @var \Magento\Theme\Block\Html\Header $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$welcomeMessage = $block->getWelcome();
+// The logged-in greeting stays an attribute, not a JS literal, so quotes cannot break the binding
+// and inline translation keeps it editable; split/join inserts the name verbatim, "$&" included.
+// htmlspecialchars-only escaping keeps backslashes literal for the inline parser's JSON encoding.
+?>
+<?php if ($block->getShowPart() == 'welcome'): ?>
+    <li class="greet welcome" data-bind="scope: 'customer'">
+        <!-- ko if: customer().fullname  -->
+        <span class="logged-in"
+              data-greeting="<?= $escaper->escapeHtmlAttr(__('Welcome, %1!', '%1'), false) ?>"
+              data-bind="text: $element.getAttribute('data-greeting').split('%1').join(customer().fullname)">
+        </span>
+        <!-- /ko -->
+        <!-- ko ifnot: customer().fullname  -->
+        <span class="not-logged-in"
+              data-bind="text: '<?= $escaper->escapeHtml($welcomeMessage) ?>'"></span>
+        <?= $block->getBlockHtml('header.additional') ?>
+        <!-- /ko -->
+    </li>
+    <?php // phpcs:ignore Magento2.Legacy.PhtmlTemplate ?>
+    <script type="text/x-magento-init">
+        {
+            "*": {
+                "Magento_Ui/js/core/app": {
+                    "components": {
+                        "customer": {
+                            "component": "Magento_Customer/js/view/customer"
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+<?php elseif ($block->getShowPart() == 'other'): ?>
+    <?= $block->getChildHtml() ?>
+<?php endif ?>
