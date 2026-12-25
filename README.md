@@ -5,6 +5,9 @@ the same modules and extensions, with PostgreSQL as the main database. MySQL sti
 
 **Status: testing.** Do not run a live shop on it yet.
 
+Only the current version is supported. It follows the latest Mage-OS, which is based on Magento Open Source 2.4.9.
+Magento 2.4.8 and older are not supported.
+
 ## What is different from Mage-OS
 
 | Part | Where |
@@ -48,10 +51,18 @@ extensions install as usual:
     composer install
     bin/magento setup:upgrade
 
-## Tests
+### Moving a shop from MySQL
 
-Every change runs Magento's own integration tests on PostgreSQL, in 18 parallel parts, and the tests of both modules:
-[`postgres-integration-tests.yml`](.github/workflows/postgres-integration-tests.yml).
+The adapter has a command that copies a MySQL database to Postgres and checks every table:
+[Move a MySQL store to Postgres](https://github.com/Genaker/postgento-compatibility#move-a-mysql-store-to-postgres).
+
+## Documentation
+
+- [Tests](docs/TESTING.md): what runs on GitHub, how to read it and how to run it yourself
+- [Performance](docs/PERFORMANCE.md): MySQL and Postgres side by side, and the scenarios
+- [Taking a new version of Mage-OS](docs/UPDATING.md)
+- [Adapter](https://github.com/Genaker/postgento-compatibility): settings, connections, slow queries, maintenance
+- [Search and vectors](https://github.com/Genaker/postgento-search)
 
 ## Licence
 

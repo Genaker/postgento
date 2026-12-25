@@ -1,0 +1,55 @@
+# Tests
+
+| What | Where | Runs |
+|---|---|---|
+| Magento's own integration tests, about 14,000, on Postgres | [`postgres-integration-tests.yml`](../.github/workflows/postgres-integration-tests.yml), 18 parts at once | Every push and pull request, about 20 minutes |
+| Integration tests of the adapter and of the search module | The same workflow, parts `adapter` and `search` | The same |
+| Installation on Postgres, `setup:db:status`, a guest order, compilation, unit tests of both modules | [`postgres-adapter.yml`](../.github/workflows/postgres-adapter.yml) | The same |
+| The same integration tests on MySQL | The first workflow, Run workflow, database `mysql` | By hand |
+| Speed on MySQL and Postgres | [`performance.yml`](../.github/workflows/performance.yml), see [Performance](PERFORMANCE.md) | By hand, and when the modules change |
+
+## Reading the result
+
+The job **Summary** lists the failed tests. Some tests of Magento cannot pass on Postgres, for example those that compare
+the text of a query with MySQL's quotes. They are in
+[`known-failures.txt`](../.github/postgres/known-failures.txt) with the reason, and the run stays green with them. Any
+other failure makes it red.
+
+If a test fails on Postgres, run the workflow with the database `mysql` first. If it fails there too, the reason is not
+Postgres.
+
+## On your own machine
+
+Create an empty database and describe it in `dev/tests/integration/etc/install-config-mysql.php`; the name of the file is
+Magento's, it is the same for Postgres:
+
+```php
+<?php
+return [
+    'db-engine' => 'postgresql',
+    'db-host' => '127.0.0.1',
+    'db-user' => 'magento',
+    'db-password' => 'magento',
+    'db-name' => 'magento_integration_tests',
+    'backend-frontname' => 'backend',
+    'search-engine' => 'opensearch',
+    'opensearch-host' => '127.0.0.1',
+    'opensearch-port' => '9200',
+    'admin-user' => \Magento\TestFramework\Bootstrap::ADMIN_NAME,
+    'admin-password' => \Magento\TestFramework\Bootstrap::ADMIN_PASSWORD,
+    'admin-email' => \Magento\TestFramework\Bootstrap::ADMIN_EMAIL,
+    'admin-firstname' => \Magento\TestFramework\Bootstrap::ADMIN_FIRSTNAME,
+    'admin-lastname' => \Magento\TestFramework\Bootstrap::ADMIN_LASTNAME,
+];
+```
+
+The adapter's tests take seconds, so start with them:
+
+    cd dev/tests/integration
+    ../../../vendor/bin/phpunit ../../../vendor/genaker/postgento-compatibility/Test/Integration/DB
+    ../../../vendor/bin/phpunit testsuite/Magento/Catalog
+
+## Changing a module
+
+The adapter and the search module have their own repositories, and a push there runs these tests with the changed module.
+To use a new version in PostGento, tag it in the module's repository and run `composer update genaker/*` here.
