@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!--
+        PostGento runs on PostgreSQL only and stops with an error on another database. Set allowMysql to true to use MySQL
+        or MariaDB all the same, without support. Then run bin/magento cache:clean config, and in production mode also
+        bin/magento setup:di:compile.
+    -->
+    <type name="Morozov\PgCompat\DB\RequirePostgres">
+        <arguments>
+            <argument name="allowMysql" xsi:type="boolean">false</argument>
+        </arguments>
+    </type>
+</config>

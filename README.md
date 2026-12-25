@@ -1,28 +1,57 @@
 # PostGento
 
 **Magento on PostgreSQL, made for the AI era.** One database for the shop, its search, its vectors and its services in
-Go, Python, Node.js and Rust.
+Go, Python, Node.js and Rust. No MySQL, no Java, no search cluster.
 
-PostgreSQL is the only database we support. PostGento is developed, tested and tuned for it, not for MySQL or MariaDB.
+**Found a bug?** [Open an issue](https://github.com/Genaker/postgento/issues) or write to egorshitikov@gmail.com. Every
+report helps.
 
-**Status: testing.** Do not run a live shop on it yet.
+## Search with AI, without a paid search service
 
-PostGento is a thin fork of [Mage-OS](https://github.com/mage-os/mageos-magento2), which is based on Magento Open Source
-2.4.9. Only the current version is supported; 2.4.8 and older are not.
+Shops pay monthly for a search that understands customers. PostGento has it inside the database:
 
-## Why
+- **Search by meaning.** "Something warm for the winter" finds jackets, even when no product has these words. Words and
+  meaning are combined in one result.
+- **Search by words** with BM25, the ranking that OpenSearch and Elasticsearch use, with filters and category pages.
+- **Recommendations.** Related, up-sell and cross-sell products are filled in from the vectors.
+- **RAG for your own chat or agent.** One PHP interface answers a question in plain language with the right products.
+- **No Java, no OpenSearch.** `--search-engine=postgres`, and the search runs where the products already are.
+- **Free.** No fee per month, per search or per product. You pay only your AI provider for tokens, and search by words
+  needs no AI at all.
 
-- **Everything in one place.** Catalog search with BM25, vectors for search by meaning, recommendations and RAG, and maps
-  are extensions of the database that already has the products. No second cluster to keep in step.
-- **Faster where a shop is slow.** A part of a product name in 118,000 products: 0.19 s, on MySQL 2.2 s. A part of an
-  e-mail in 300,000 orders: 0.007 s and 0.96 s. A category page: 103 ms and 139 ms. Also where it is slower:
-  [Performance](docs/PERFORMANCE.md).
+How to switch it on: [postgento-search](https://github.com/Genaker/postgento-search).
+
+## Faster where a shop is slow
+
+| | MySQL 8.4 | PostGento | |
+|---|---|---|---|
+| Admin: orders by a part of an e-mail | 0.96 s | 0.007 s | **137 times faster** |
+| Admin: customers by a part of an e-mail | 0.29 s | 0.006 s | **48 times faster** |
+| Admin: orders by a part of a surname | 0.31 s | 0.016 s | **19 times faster** |
+| Products by a part of the name | 2.2 s | 0.19 s | **12 times faster** |
+| Products of a store sorted by price | 0.73 s | 0.12 s | **6 times faster** |
+| Admin: product list sorted by name | 0.98 s | 0.22 s | **4 times faster** |
+| Dashboard: totals of all orders | 0.46 s | 0.10 s | **4 times faster** |
+| Stock updates from 8 processes at once | 10.2 s, 2,200 deadlocks | 3.2 s, no deadlocks | **3 times faster** |
+| Report of all orders | 9.9 s | 4.6 s | **2 times faster** |
+| Category page, its database queries | 139 ms | 103 ms | **1.3 times faster** |
+
+118,000 products, 300,000 orders and 200,000 customers, both databases on the same computer. How it was measured, all
+results and how to repeat them: [Performance](docs/PERFORMANCE.md).
+
+## Made to be changed by AI
+
 - **Any language.** [GoGento](https://github.com/Genaker/GoGento), [PyGento](https://github.com/Genaker/PyGento),
   [NodeJento](https://github.com/Genaker/nodejento) and [RustGento](https://github.com/Genaker/RustGento) read and write
   the same database.
-- **Made to be changed by agents.** The repository has [skills](#skills-for-ai-agents) that install a shop, move it from
-  MySQL, repair extensions and find slow queries, and about 14,000 integration tests that tell an agent if it broke
-  something.
+- **[Skills for agents](#skills-for-ai-agents)** install a shop, move it from MySQL, repair extensions and find slow queries.
+- **About 14,000 integration tests** run on PostgreSQL after every change and tell an agent if it broke something.
+
+## Versions
+
+PostgreSQL 16 or later is the only database we support. PostGento is a thin fork of
+[Mage-OS](https://github.com/mage-os/mageos-magento2), which is based on Magento Open Source 2.4.9. Only the current version
+is supported; 2.4.8 and older are not.
 
 ## What is different from Mage-OS
 
@@ -37,8 +66,9 @@ Which extensions and SQL work is described in
 
 ## Installation
 
-You need PHP 8.4 with `pdo_pgsql`, Composer, PostgreSQL 16 or later and OpenSearch. Composer also asks for `pdo_mysql`:
-core classes use its constants, and the command that moves an old shop reads MySQL with it.
+You need PHP 8.4 with `pdo_pgsql`, Composer and PostgreSQL 16 or later, and OpenSearch only if you do not search in
+PostgreSQL. Composer also asks for `pdo_mysql`: core classes use its constants, and the command that moves an old shop
+reads MySQL with it.
 
     git clone https://github.com/Genaker/postgento.git shop
     cd shop
@@ -51,7 +81,16 @@ core classes use its constants, and the command that moves an old shop reads MyS
       --admin-firstname=Admin --admin-lastname=User \
       --search-engine=opensearch --opensearch-host=127.0.0.1 --opensearch-port=9200
 
-To run without OpenSearch, see the [search module](https://github.com/Genaker/postgento-search).
+Without OpenSearch: `--search-engine=postgres` instead of the last line. First create the extensions as the
+[search module](https://github.com/Genaker/postgento-search#installation) describes.
+
+`bin/magento install` does the same step by step and asks for each setting.
+
+### MySQL
+
+The installer and the shop refuse MySQL and MariaDB: "Only PostgreSQL is available". The check can be switched off with
+`allowMysql` in [`app/etc/postgento/di.xml`](app/etc/postgento/di.xml), and then `--db-engine=mysql` installs. That is not
+what this fork is made for, and we do not support it.
 
 ### Composer
 

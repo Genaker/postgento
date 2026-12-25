@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace MageOS\Installer\Model\Stage;
 
 use MageOS\Installer\Model\InstallationContext;
+use Morozov\PgCompat\Console\ElephantLogo;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -53,12 +54,14 @@ class WelcomeStage extends AbstractStage
      */
     public function execute(InstallationContext $context, OutputInterface $output): StageResult
     {
-        $output->writeln('');
-        $output->writeln('<fg=cyan>🚀 Welcome to Mage-OS Interactive Installer!</>');
+        (new ElephantLogo($output))->show(
+            ['Magento on PostgreSQL', '<fg=gray>A fork of Mage-OS</>'],
+            'Magento on PostgreSQL'
+        );
         $output->writeln('');
         $output->writeln('This wizard will guide you through the installation process:');
         $output->writeln('');
-        $output->writeln('  • Database configuration');
+        $output->writeln('  • PostgreSQL database');
         $output->writeln('  • Admin account setup');
         $output->writeln('  • Store configuration');
         $output->writeln('  • Optional services (Redis, RabbitMQ, etc.)');

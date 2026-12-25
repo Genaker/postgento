@@ -63,7 +63,7 @@ class CompletionStage extends AbstractStage
             : '';
 
         $output->writeln('');
-        $output->writeln('<fg=green>🎉 Mage-OS Installation Complete!</>');
+        $output->writeln('<fg=green>🐘 PostGento is installed!</>');
         $output->writeln('');
         $output->writeln('<info>=== Access Information ===</info>');
         $output->writeln('');

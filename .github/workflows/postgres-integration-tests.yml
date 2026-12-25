@@ -126,6 +126,10 @@ jobs:
             for i in $(seq 60); do curl -fs -o /dev/null -u guest:guest http://127.0.0.1:15672/api/overview && break; sleep 2; done
           fi
 
+      - name: Allow MySQL
+        if: env.DATABASE == 'mysql'
+        run: sed -i '/allowMysql/s/false/true/' app/etc/postgento/di.xml
+
       - name: Select the tests of this part
         env:
           PART: ${{ matrix.part }}
@@ -166,7 +170,7 @@ jobs:
           path: reports
       - name: Report
         env:
-          PARTS: ${{ inputs.parts && '' || inputs.database == 'mysql' && '18' || '20' }}
+          PARTS: ${{ inputs.parts && '1' || inputs.database == 'mysql' && '18' || '20' }}
         run: |
           set -o pipefail
           php .github/postgres/summary.php reports $PARTS | tee -a "$GITHUB_STEP_SUMMARY"

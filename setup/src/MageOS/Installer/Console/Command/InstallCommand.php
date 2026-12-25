@@ -100,9 +100,9 @@ class InstallCommand extends Command
     protected function configure(): void
     {
         $this->setName('install')
-            ->setDescription('Interactive Mage-OS installation wizard')
+            ->setDescription('Install PostGento step by step')
             ->setHelp(
-                'This command guides you through the Mage-OS installation process step by step.' . PHP_EOL .
+                'This command guides you through the installation of PostGento step by step.' . PHP_EOL .
                 PHP_EOL .
                 'Use -vvv flag to see the underlying setup:install command being executed.'
             );

@@ -2,7 +2,7 @@
 
 | What | Where | Runs |
 |---|---|---|
-| Magento's own integration tests, about 14,000, on Postgres | [`postgres-integration-tests.yml`](../.github/workflows/postgres-integration-tests.yml), 18 parts at once | Every push and pull request, about 20 minutes |
+| Magento's own integration tests, about 14,000, on Postgres | [`postgres-integration-tests.yml`](../.github/workflows/postgres-integration-tests.yml), 18 parts at once | Every push and pull request |
 | Integration tests of the adapter and of the search module | The same workflow, parts `adapter` and `search` | The same |
 | Installation on Postgres, `setup:db:status`, a guest order, compilation, unit tests of both modules | [`postgres-adapter.yml`](../.github/workflows/postgres-adapter.yml) | The same |
 | The same integration tests on MySQL, to compare; MySQL itself is not supported | The first workflow, Run workflow, database `mysql` | By hand |
@@ -48,6 +48,11 @@ The adapter's tests take seconds, so start with them:
     cd dev/tests/integration
     ../../../vendor/bin/phpunit ../../../vendor/genaker/postgento-compatibility/Test/Integration/DB
     ../../../vendor/bin/phpunit testsuite/Magento/Catalog
+
+## Why 18 parts
+
+GitHub runs 20 jobs at once for free: 18 parts of Magento, the adapter and the search module. More parts would wait in
+line. The parts are made equally long with the times in [`test-times.txt`](../.github/postgres/test-times.txt).
 
 ## Changing a module
 

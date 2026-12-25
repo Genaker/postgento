@@ -59,7 +59,7 @@ class InstallCommandTest extends TestCase
         self::assertSame(Command::FAILURE, $tester->execute([], ['interactive' => $interactive]));
         self::assertStringContainsString('requires an interactive terminal', $tester->getDisplay());
         self::assertStringContainsString('bin/magento setup:install', $tester->getDisplay());
-        self::assertStringNotContainsString('Welcome to Mage-OS', $tester->getDisplay());
+        self::assertStringNotContainsString('Magento on PostgreSQL', $tester->getDisplay());
     }
 
     /**

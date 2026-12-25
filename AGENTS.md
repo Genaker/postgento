@@ -8,6 +8,8 @@ Instructions for agents working on PostGento (`Genaker/postgento`), a fork of Ma
   error.
 - Leave Magento's own code for MySQL where it is, and do not break it: removing it makes updates from Mage-OS harder, and
   the tests run on MySQL too, to show whether a failure has to do with PostgreSQL.
+- `Morozov\PgCompat\DB\RequirePostgres` refuses other databases. Its switch `allowMysql` is in `app/etc/postgento/di.xml`; do
+  not change it unless the user asks for it.
 - Write queries with `Select` and the methods of the connection. SQL text has to be PostgreSQL's.
 - Differences between the databases are solved in the adapter,
   [postgento-compatibility](https://github.com/Genaker/postgento-compatibility), not here. Core changes only where a class

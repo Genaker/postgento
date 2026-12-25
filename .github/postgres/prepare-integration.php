@@ -40,10 +40,21 @@ if ($part === 'modules') {
         }
     }
     sort($files);
-    // Neighbours stay together: some tests of Magento rely on what the test before them left.
-    $size = (int)ceil(count($files) / (int)$option);
-    foreach (array_slice($files, ((int)$part - 1) * $size, $size) as $file) {
-        $suite .= '<file>' . $file . '</file>';
+    $times = [];
+    foreach (file(__DIR__ . '/test-times.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        [$seconds, $file] = explode(' ', $line, 2);
+        $times[$file] = (int)$seconds;
+    }
+    // Neighbours stay together: some tests of Magento rely on what the test before them left. All parts are equally long.
+    $weights = array_map(fn (string $file) => $times[$file] ?? 1, $files);
+    $size = array_sum($weights) / (int)$option;
+    $before = 0;
+    foreach ($files as $number => $file) {
+        $middle = $before + $weights[$number] / 2;
+        $before += $weights[$number];
+        if ((int)floor($middle / $size) === (int)$part - 1) {
+            $suite .= '<file>' . $file . '</file>';
+        }
     }
 }
 

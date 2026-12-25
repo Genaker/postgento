@@ -58,6 +58,7 @@ jobs:
 
       - name: Install both shops and create the same test data
         run: |
+          sed -i '/allowMysql/s/false/true/' app/etc/postgento/di.xml
           for database in mysql postgresql; do
             user=magento; [ $database = mysql ] && user=root
             rm -rf app/etc/env.php app/etc/config.php generated/code generated/metadata var/cache
