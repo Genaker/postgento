@@ -8,7 +8,6 @@ namespace Magento\Setup\Module;
 
 use Magento\Framework\Model\ResourceModel\Type\Db\Pdo\Mysql;
 use Magento\Framework\Setup\ConnectionAdapterRegistrar;
-use Morozov\PgCompat\DB\RequirePostgres;
 use Laminas\ServiceManager\ServiceLocatorInterface;
 
 /**
@@ -39,7 +38,6 @@ class ConnectionFactory implements \Magento\Framework\Model\ResourceModel\Type\D
     public function create(array $connectionConfig)
     {
         $objectManager = $this->serviceLocator->get(\Magento\Setup\Model\ObjectManagerProvider::class)->get();
-        $objectManager->get(RequirePostgres::class)->check($connectionConfig);
         $engine = ConnectionAdapterRegistrar::get((string)($connectionConfig['engine'] ?? ''));
         $quote = $engine ? $engine['quote']() : new \Magento\Framework\DB\Platform\Quote();
         $selectFactory = new \Magento\Framework\DB\SelectFactory(

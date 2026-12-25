@@ -167,20 +167,6 @@ class DatabaseConfigurationTest extends AbstractVOTest
     }
 
     /**
-     * The port is a part of the host in the configuration of Magento
-     */
-    public function testAddressForPdo(): void
-    {
-        $this->assertSame(
-            ['pgsql:host=localhost;port=5432;dbname=shop', 'pgsql:host=db;port=5433;dbname=shop'],
-            array_map(
-                fn (string $host) => (new DatabaseConfiguration($host, 'shop', 'magento', ''))->getDsn(),
-                ['localhost', 'db:5433']
-            )
-        );
-    }
-
-    /**
      * Test round-trip with sensitive data
      */
     public function testRoundTripWithSensitiveData(): void

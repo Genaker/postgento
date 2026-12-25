@@ -31,17 +31,6 @@ class DatabaseConfiguration
     }
 
     /**
-     * Get the address of the database for PDO
-     *
-     * @return string
-     */
-    public function getDsn(): string
-    {
-        [$host, $port] = explode(':', $this->host, 2) + [1 => '5432'];
-        return sprintf('pgsql:host=%s;port=%d;dbname=%s', $host, $port, $this->name);
-    }
-
-    /**
      * Convert to array
      *
      * @param bool $includeSensitive Whether to include sensitive fields

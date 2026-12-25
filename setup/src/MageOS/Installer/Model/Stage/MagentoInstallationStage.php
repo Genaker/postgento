@@ -133,7 +133,6 @@ class MagentoInstallationStage extends AbstractStage
 
         $arguments = [
             'command' => 'setup:install',
-            '--db-engine' => 'postgresql',
             '--db-host' => $db->host,
             '--db-name' => $db->name,
             '--db-user' => $db->user,

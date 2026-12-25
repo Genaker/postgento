@@ -57,7 +57,7 @@ jobs:
 
       - name: Install on Postgres
         run: >
-          bin/magento setup:install --no-interaction --db-engine=postgresql
+          bin/magento setup:install --no-interaction
           --db-host=127.0.0.1:5432 --db-name=magento --db-user=magento --db-password=magento
           --base-url=http://localhost/ --backend-frontname=admin
           --admin-user=admin --admin-password=Test12345x --admin-email=admin@example.com
@@ -78,3 +78,7 @@ jobs:
 
       - name: Compile dependency injection
         run: bin/magento setup:di:compile
+
+      # The compiler can succeed and leave configuration that PHP cannot load
+      - name: The compiled shop starts
+        run: bin/magento setup:db:status && php vendor/genaker/postgento-compatibility/Test/Smoke/storefront.php

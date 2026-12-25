@@ -14,10 +14,10 @@ class DatabaseDetector
     /**
      * @var array<int>
      */
-    private array $commonPorts = [5432, 5433];
+    private array $commonPorts = [3306, 3307];
 
     /**
-     * Detect if PostgreSQL is running on localhost
+     * Detect if MySQL/MariaDB is running on localhost
      *
      * @return array{host: string, port: int}|null
      */

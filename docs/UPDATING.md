@@ -9,10 +9,8 @@ the commit of Mage-OS. A newer Mage-OS comes in as a patch between the two:
     git switch -c update
     git apply --3way --exclude='.github/*' --exclude=README.md --exclude=composer.lock update.patch
 
-Conflicts are possible in the core classes that PostGento changes. To list them:
-
-    git log --format=%h --grep='core classes work on PostgreSQL'
-    git show --stat <that commit>
+Conflicts are possible only in the core classes that PostGento changes, listed in [Core changes](CORE-CHANGES.md). When
+Mage-OS has merged one of these pull requests, take its version of the files and delete the line from the list.
 
 Then:
 

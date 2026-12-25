@@ -11,4 +11,8 @@
             <argument name="allowMysql" xsi:type="boolean">false</argument>
         </arguments>
     </type>
+    <!-- The step-by-step installer, bin/magento install, asks for PostgreSQL -->
+    <preference for="MageOS\Installer\Console\Command\InstallCommand" type="Morozov\PgCompat\Installer\InstallCommand"/>
+    <preference for="MageOS\Installer\Model\Config\DatabaseConfig" type="Morozov\PgCompat\Installer\DatabaseConfig"/>
+    <preference for="MageOS\Installer\Model\Command\ThemeConfigurer" type="Morozov\PgCompat\Installer\ThemeConfigurer"/>
 </config>

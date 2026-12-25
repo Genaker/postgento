@@ -12,10 +12,18 @@ Instructions for agents working on PostGento (`Genaker/postgento`), a fork of Ma
   not change it unless the user asks for it.
 - Write queries with `Select` and the methods of the connection. SQL text has to be PostgreSQL's.
 - Differences between the databases are solved in the adapter,
-  [postgento-compatibility](https://github.com/Genaker/postgento-compatibility), not here. Core changes only where a class
-  sends MySQL's own SQL, as small as possible: every changed line makes the next update from Mage-OS harder.
+  [postgento-compatibility](https://github.com/Genaker/postgento-compatibility), not here.
 - Do not change what Magento's queries and logic mean.
 - An empty `var/log/sqltopostgres.log` is a part of "done".
+
+## Core is changed from outside
+
+- Before you edit a file that comes from Mage-OS, read `.claude/skills/postgento-core-change/SKILL.md`.
+- First a plugin, a preference, an observer or an argument in a module; for the installers, `setup/config/autoload/postgento.global.php`
+  and `app/etc/postgento/di.xml`. Defaults, texts and names are never a reason to edit core.
+- Core itself is edited only for a bug of Magento, or where nothing can be connected from outside. Such a change must be good
+  for shops on MySQL too, names no class of our modules, and goes to Mage-OS as its own pull request, without PostGento in it.
+- Every changed core file and its pull request are listed in `docs/CORE-CHANGES.md`.
 
 ## Skills
 
@@ -27,13 +35,14 @@ Read the one that fits before you start:
 | Move a shop from MySQL or MariaDB | `.claude/skills/postgento-migrate/SKILL.md` |
 | Make a third-party extension work | `.claude/skills/postgento-port-module/SKILL.md` |
 | A failed or slow query | `.claude/skills/postgento-sql/SKILL.md` |
+| Change something in Magento's core | `.claude/skills/postgento-core-change/SKILL.md` |
 | A service in Go, Python, Node.js or Rust; vectors for AI | `.claude/skills/postgento-services/SKILL.md` |
 
 Tests, performance and updates from Mage-OS are described in `docs/`.
 
 ## Repository
 
-- This is the core: fix code in place (`app/code/Magento/*`, `lib/internal/Magento/Framework`, `setup/`). "Don't modify core, write a plugin" does not apply.
+- The core of Mage-OS is in `app/code/Magento/*`, `lib/internal/Magento/Framework` and `setup/`. "Don't modify core, write a plugin" applies here too, see above.
 - Core code keeps `Magento\` / `magento/*`. `MageOS\` is for the interactive installer (`setup/src/MageOS`) and standalone add-on modules (e.g. Mage-OS Lab), which live in their own repositories, not here.
 - PRs target `main`.
 - New versions of Mage-OS come in as a patch (`docs/UPDATING.md`): keep changes of its files minimal; no drive-by reformatting or renames. `git diff $(git rev-list --max-parents=0 HEAD) -- <path>` shows what PostGento changed.

@@ -20,7 +20,7 @@ class ThemeConfigurer
      */
     public function __construct(
         private readonly ProcessRunner $processRunner,
-        private readonly ThemeRegistry $themeRegistry = new ThemeRegistry()
+        private readonly ThemeRegistry $themeRegistry
     ) {
     }
 
@@ -96,7 +96,7 @@ class ThemeConfigurer
     {
         try {
             $pdo = new \PDO(
-                $dbConfig->getDsn(),
+                sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $dbConfig->host, $dbConfig->name),
                 $dbConfig->user,
                 $dbConfig->password,
                 [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_TIMEOUT => 5]

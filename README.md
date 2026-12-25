@@ -1,5 +1,7 @@
 # PostGento
 
+> ### Magento for the smart, with Postgres at its heart.
+
 **Magento on PostgreSQL, made for the AI era.** One database for the shop, its search, its vectors and its services in
 Go, Python, Node.js and Rust. No MySQL, no Java, no search cluster.
 
@@ -63,7 +65,7 @@ is supported; 2.4.8 and older are not.
 |---|---|
 | The PostgreSQL adapter: translates Magento's MySQL queries and schema | [postgento-compatibility](https://github.com/Genaker/postgento-compatibility) |
 | Catalog search and vectors in PostgreSQL, optional; OpenSearch works too | [postgento-search](https://github.com/Genaker/postgento-search) |
-| Small changes to core classes that built MySQL-only SQL | this repository |
+| Changes to core classes, only where a module cannot do it. [All of them](docs/CORE-CHANGES.md) are offered to Mage-OS | this repository |
 
 Which extensions and SQL work is described in
 [COMPATIBILITY.md](https://github.com/Genaker/postgento-compatibility/blob/main/COMPATIBILITY.md).
@@ -135,6 +137,7 @@ They are in [`.claude/skills`](.claude/skills), and Claude Code finds them by it
 | [postgento-migrate](.claude/skills/postgento-migrate/SKILL.md) | Moves a shop from MySQL or MariaDB and checks it |
 | [postgento-port-module](.claude/skills/postgento-port-module/SKILL.md) | Finds and rewrites the MySQL of an extension |
 | [postgento-sql](.claude/skills/postgento-sql/SKILL.md) | Failed and slow queries |
+| [postgento-core-change](.claude/skills/postgento-core-change/SKILL.md) | Change the core from a module, and send real fixes to Mage-OS |
 | [postgento-services](.claude/skills/postgento-services/SKILL.md) | Services in Go, Python, Node.js and Rust, and vectors for AI |
 
 ## Documentation
