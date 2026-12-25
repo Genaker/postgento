@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "47d0ad11e3bbc92b51dbcdda0f8a28f9",
+    "content-hash": "cec6df00e0e353374783512cd9c6fdf9",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -1651,6 +1651,94 @@
                 "source": "https://github.com/firebase/php-jwt/tree/v7.0.3"
             },
             "time": "2026-02-25T22:16:40+00:00"
+        },
+        {
+            "name": "genaker/postgento-compatibility",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Genaker/postgento-compatibility.git",
+                "reference": "78d49ad65294465ed6ac95bfb5d878f77be1182d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Genaker/postgento-compatibility/zipball/78d49ad65294465ed6ac95bfb5d878f77be1182d",
+                "reference": "78d49ad65294465ed6ac95bfb5d878f77be1182d",
+                "shasum": ""
+            },
+            "require": {
+                "ext-pdo_pgsql": "*",
+                "magento/framework": "*",
+                "php": ">=8.2"
+            },
+            "replace": {
+                "genaker/module-postgento": "*"
+            },
+            "type": "magento2-module",
+            "autoload": {
+                "files": [
+                    "registration.php"
+                ],
+                "psr-4": {
+                    "Morozov\\PgCompat\\": ""
+                }
+            },
+            "license": [
+                "Apache-2.0"
+            ],
+            "description": "PostgreSQL adapter for PostGento, Magento on PostgreSQL",
+            "support": {
+                "source": "https://github.com/Genaker/postgento-compatibility/tree/v0.1.0",
+                "issues": "https://github.com/Genaker/postgento-compatibility/issues"
+            },
+            "time": "2026-12-25T18:53:02+00:00"
+        },
+        {
+            "name": "genaker/postgento-search",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Genaker/postgento-search.git",
+                "reference": "c30c38799e187fba7c8a9259c96bfa658bab2ee6"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Genaker/postgento-search/zipball/c30c38799e187fba7c8a9259c96bfa658bab2ee6",
+                "reference": "c30c38799e187fba7c8a9259c96bfa658bab2ee6",
+                "shasum": ""
+            },
+            "require": {
+                "ext-intl": "*",
+                "ext-pdo_pgsql": "*",
+                "magento/framework": "*",
+                "magento/module-advanced-search": "*",
+                "magento/module-catalog": "*",
+                "magento/module-catalog-inventory": "*",
+                "magento/module-catalog-search": "*",
+                "magento/module-configurable-product": "*",
+                "magento/module-elasticsearch": "*",
+                "magento/module-open-search": "*",
+                "magento/module-sales": "*",
+                "php": ">=8.2"
+            },
+            "type": "magento2-module",
+            "autoload": {
+                "files": [
+                    "registration.php"
+                ],
+                "psr-4": {
+                    "Genaker\\PgSearch\\": ""
+                }
+            },
+            "license": [
+                "Apache-2.0"
+            ],
+            "description": "Catalog search and vectors in PostgreSQL for PostGento",
+            "support": {
+                "source": "https://github.com/Genaker/postgento-search/tree/v0.1.0",
+                "issues": "https://github.com/Genaker/postgento-search/issues"
+            },
+            "time": "2026-12-25T18:53:02+00:00"
         },
         {
             "name": "guzzlehttp/guzzle",

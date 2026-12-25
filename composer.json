@@ -44,6 +44,8 @@
         "duosecurity/duo_universal_php": "^1.0",
         "elasticsearch/elasticsearch": "^8.15",
         "ezyang/htmlpurifier": "^4.17",
+        "genaker/postgento-compatibility": "^0.1",
+        "genaker/postgento-search": "^0.1",
         "guzzlehttp/guzzle": "^7.5",
         "laminas/laminas-captcha": "^2.20",
         "laminas/laminas-code": "^4.13",
@@ -385,5 +387,14 @@
         }
     },
     "prefer-stable": true,
-    "minimum-stability": "dev"
+    "minimum-stability": "dev",
+    "repositories": [{
+        "name": "postgento-search",
+        "type": "vcs",
+        "url": "https://github.com/Genaker/postgento-search"
+    },{
+        "name": "postgento-compatibility",
+        "type": "vcs",
+        "url": "https://github.com/Genaker/postgento-compatibility"
+    }]
 }
