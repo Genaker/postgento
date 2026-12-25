@@ -3,6 +3,9 @@
 **Magento on PostgreSQL, made for the AI era.** One database for the shop, its search, its vectors and its services in
 Go, Python, Node.js and Rust. No MySQL, no Java, no search cluster.
 
+The idea and the first work belong to Kirill Morozov. In 2021 he raised the subject that Magento needs PostgreSQL instead of
+MySQL, and showed it with a [prototype](https://github.com/kirmorozov/mage-postgres-compatibility). We only took it further.
+
 **Found a bug?** [Open an issue](https://github.com/Genaker/postgento/issues) or write to egorshitikov@gmail.com. Every
 report helps.
 
