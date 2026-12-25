@@ -43,7 +43,7 @@ $known = array_filter(
 );
 $isKnown = fn (string $test): bool => (bool)array_filter($known, fn ($prefix) => str_starts_with($test, $prefix));
 $new = array_filter($failed, fn ($test) => !$isKnown($test), ARRAY_FILTER_USE_KEY);
-echo "## Integration tests\n\n";
+echo '## ' . (getenv('TESTS') === 'api' ? 'API' : 'Integration') . " tests\n\n";
 echo "$reports reports, $total tests, $skipped skipped, " . count($failed) . " failed, " . count($new)
     . " of them are new.\n\n";
 $lists = [

@@ -1,0 +1,1 @@
+# Seconds of the API tests that take 2 s or more. They make the parts of a run equally long.

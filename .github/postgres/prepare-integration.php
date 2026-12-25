@@ -6,11 +6,13 @@
  *   php prepare-integration.php <magento root> failed <report>  the tests that failed in a JUnit report, to run them again
  *                                                               without the others. Exits with 1 if there are none
  * Tests in without-database.txt are left out, unless ALL_TESTS=true.
+ * With TESTS=api it prepares the tests of the REST and GraphQL API instead, for a shop at http://127.0.0.1:8082/.
  */
 declare(strict_types=1);
 
 [, $root, $part, $option] = $argv + [3 => ''];
-chdir($root . '/dev/tests/integration');
+$isApi = getenv('TESTS') === 'api';
+chdir($root . ($isApi ? '/dev/tests/api-functional' : '/dev/tests/integration'));
 
 $readList = fn (string $name): array => array_filter(
     file(__DIR__ . '/' . $name, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES),
@@ -45,7 +47,11 @@ if ($part === 'failed') {
         fn (string $path): string => 'testsuite/Magento/' . $path . (str_ends_with($path, '.php') ? '' : '/'),
         $readList('without-database.txt')
     );
-    foreach (['testsuite', ...glob('../../../app/code/Magento/*/Test/Integration', GLOB_ONLYDIR)] as $directory) {
+    $directories = ['testsuite'];
+    if (!$isApi) {
+        array_push($directories, ...glob('../../../app/code/Magento/*/Test/Integration', GLOB_ONLYDIR));
+    }
+    foreach ($directories as $directory) {
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)
         );
@@ -57,6 +63,7 @@ if ($part === 'failed') {
                 && !in_array($file->getPathname(), [
                     'testsuite/Magento/IntegrationTest.php',
                     'testsuite/Magento/MemoryUsageTest.php',
+                    'testsuite/Magento/WebApiTest.php',
                 ], true)
                 && !array_filter($without, fn (string $path): bool => str_starts_with($file->getPathname(), $path))
             ) {
@@ -66,7 +73,7 @@ if ($part === 'failed') {
     }
     sort($files);
     $times = [];
-    foreach (file(__DIR__ . '/test-times.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+    foreach ($readList($isApi ? 'api-test-times.txt' : 'test-times.txt') as $line) {
         [$seconds, $file] = explode(' ', $line, 2);
         $times[$file] = (int)$seconds;
     }
@@ -83,7 +90,12 @@ if ($part === 'failed') {
     }
 }
 
-$xml = file_get_contents('phpunit.xml.dist');
+$xml = file_get_contents($isApi ? 'phpunit_rest.xml.dist' : 'phpunit.xml.dist');
+$xml = str_replace(
+    ['http://magento.url', '"TESTS_MAGENTO_INSTALLATION" value="disabled"'],
+    ['http://127.0.0.1:8082', '"TESTS_MAGENTO_INSTALLATION" value="enabled"'],
+    $xml
+);
 $xml = preg_replace_callback(
     '~<testsuites>.*?</testsuites>~s',
     fn () => '<testsuites><testsuite name="Postgres">' . $suite . '</testsuite></testsuites>'
@@ -123,5 +135,14 @@ if ($engine === 'opensearch') {
         'amqp-password' => 'guest',
     ];
 }
-file_put_contents('etc/install-config-mysql.php', '<?php return ' . var_export($config, true) . ';');
+if ($isApi) {
+    $config = [
+        'base-url' => 'http://127.0.0.1:8082/',
+        'use-rewrites' => '1',
+        'admin-user' => 'admin',
+        'admin-password' => '123123q',
+        'cleanup-database' => true,
+    ] + $config;
+}
+file_put_contents(($isApi ? 'config' : 'etc') . '/install-config-mysql.php', '<?php return ' . var_export($config, true) . ';');
 echo substr_count($suite, '<file>') . " test files\n";
