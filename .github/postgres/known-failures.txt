@@ -16,11 +16,6 @@ Magento\Framework\Mview\TriggerCleanerTest::testOnlyChangedTriggersAreRebuilt
 
 # These fail in the same way on MySQL, so the database is not the reason (compared on 25 December 2026)
 Magento\Bundle\Model\ResourceModel\Indexer\PriceTest::testBundleDynamicPriceWhenShowOutOfStockIsDisabled
-Magento\Csp\Model\SriHashIsolationTest::testGetAllHashesOnlyContainsCurrentThemeAndLocale
-Magento\Csp\Model\SubresourceIntegrity\HashResolver\HashResolverTest::
-Magento\Csp\Model\SubresourceIntegrity\SriMinificationBundlingTest::
-Magento\Csp\Model\SubresourceIntegrity\SriMinificationMergingTest::
-Magento\Csp\Model\SubresourceIntegrity\SriMinificationTest::
 Magento\ImportExport\Model\ImportTest::testImagesDirBase
 Magento\ImportExport\Model\ImportTest::testImportSource
 Magento\ImportExport\Model\ResourceModel\Import\DataTest::

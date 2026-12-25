@@ -30,7 +30,7 @@ Defaults, texts and names are never a reason to edit core.
 
 Only if one of these is true:
 
-- It is a bug of Magento, which other databases show too or only hide.
+- It is a bug of Magento, or of its test framework, which other databases show too or only hide.
 - The SQL is in the middle of a long, private or static method, and a plugin or a preference would have to copy the method.
 - The place where a module could connect is missing. Then add only that place, not the behaviour.
 

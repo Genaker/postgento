@@ -46,22 +46,14 @@ if ($part === 'modules') {
         $times[$file] = (int)$seconds;
     }
     // Neighbours stay together: some tests of Magento rely on what the test before them left. All parts are equally long.
-    // The tests of Csp are never cut in two: started in the middle, they break the tests after them.
-    $blocks = [];
-    foreach ($files as $file) {
-        $blocks[str_contains($file, '/Magento/Csp/') ? 'Csp' : $file][] = $file;
-    }
-    $weights = array_map(
-        fn (array $block) => array_sum(array_map(fn (string $file) => $times[$file] ?? 1, $block)),
-        $blocks
-    );
+    $weights = array_map(fn (string $file) => $times[$file] ?? 1, $files);
     $size = array_sum($weights) / (int)$option;
     $before = 0;
-    foreach ($blocks as $name => $block) {
-        $middle = $before + $weights[$name] / 2;
-        $before += $weights[$name];
+    foreach ($files as $number => $file) {
+        $middle = $before + $weights[$number] / 2;
+        $before += $weights[$number];
         if ((int)floor($middle / $size) === (int)$part - 1) {
-            $suite .= '<file>' . implode('</file><file>', $block) . '</file>';
+            $suite .= '<file>' . $file . '</file>';
         }
     }
 }
