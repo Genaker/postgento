@@ -3,7 +3,7 @@
 **Magento on PostgreSQL, made for the AI era.** One database for the shop, its search, its vectors and its services in
 Go, Python, Node.js and Rust.
 
-PostgreSQL is the only database. MySQL and MariaDB are not supported: not for a new shop, not as an option, not later.
+PostgreSQL is the only database we support. PostGento is developed, tested and tuned for it, not for MySQL or MariaDB.
 
 **Status: testing.** Do not run a live shop on it yet.
 

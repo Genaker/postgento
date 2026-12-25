@@ -5,7 +5,7 @@ description: Install PostGento (Magento on PostgreSQL) from an empty machine to 
 
 # Install PostGento
 
-PostgreSQL is the only database. MySQL and MariaDB are not supported; never offer them as a way out of a problem.
+PostgreSQL is the only database we support. Never offer MySQL or MariaDB as a way out of a problem.
 
 ## 1. Check the machine
 

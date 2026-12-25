@@ -4,8 +4,10 @@ Instructions for agents working on PostGento (`Genaker/postgento`), a fork of Ma
 
 ## PostgreSQL only
 
-- MySQL and MariaDB are not supported. Do not offer them, do not add code for them, and do not switch a shop to them to get
-  past an error. The one exception: the tests can run on MySQL to show whether a failure has to do with PostgreSQL.
+- PostgreSQL is the only database we support. Do not offer MySQL or MariaDB, and do not switch a shop to them to get past an
+  error.
+- Leave Magento's own code for MySQL where it is, and do not break it: removing it makes updates from Mage-OS harder, and
+  the tests run on MySQL too, to show whether a failure has to do with PostgreSQL.
 - Write queries with `Select` and the methods of the connection. SQL text has to be PostgreSQL's.
 - Differences between the databases are solved in the adapter,
   [postgento-compatibility](https://github.com/Genaker/postgento-compatibility), not here. Core changes only where a class
