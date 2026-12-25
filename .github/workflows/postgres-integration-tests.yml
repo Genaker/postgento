@@ -1,0 +1,138 @@
+name: Integration tests on Postgres
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      package:
+        description: Module of PostGento to replace with the code of the calling repository
+        type: string
+        required: true
+      parts:
+        description: JSON list of the parts to run
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: postgres-integration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parts || '["adapter", "search", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.package && 'Genaker/postgento' || github.repository }}
+          ref: ${{ inputs.package && 'main' || github.sha }}
+          persist-credentials: false
+
+      - name: Start Postgres, OpenSearch and RabbitMQ
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          image=postgres:18
+          preload=
+          if [ "$PART" = search ]; then
+            version=1.7.0
+            mkdir -p "$RUNNER_TEMP/pg" && cd "$RUNNER_TEMP/pg"
+            curl -fsSLo textsearch.zip "https://github.com/timescale/pg_textsearch/releases/download/v$version/pg-textsearch-v$version-pg18-amd64.zip"
+            unzip -q textsearch.zip
+            printf 'FROM pgvector/pgvector:pg18\nCOPY *.deb /tmp/\nRUN dpkg -i /tmp/*.deb\n' > Dockerfile
+            docker build -q -t postgres-search .
+            image=postgres-search
+            preload="-c shared_preload_libraries=pg_textsearch"
+          else
+            docker run -d --name opensearch -p 9200:9200 -e discovery.type=single-node \
+              -e DISABLE_SECURITY_PLUGIN=true -e DISABLE_INSTALL_DEMO_CONFIG=true \
+              -e "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g" opensearchproject/opensearch:2.19.1
+            docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:4.2-management
+          fi
+          docker run -d --name postgres -p 5432:5432 -e POSTGRES_USER=magento -e POSTGRES_PASSWORD=magento \
+            -e POSTGRES_DB=magento_integration_tests "$image" \
+            -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c shared_buffers=512MB $preload
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, pdo_mysql, intl, gd, soap, xsl, zip, bcmath, sockets, sodium, ftp
+          ini-values: memory_limit=-1
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Check out the module under test
+        if: inputs.package
+        uses: actions/checkout@v4
+        with:
+          path: module-under-test
+          persist-credentials: false
+
+      - name: Use the module under test
+        if: inputs.package
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          rm -r "vendor/$PACKAGE"
+          mv module-under-test "vendor/$PACKAGE"
+
+      - name: Wait for the services
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          for i in $(seq 60); do docker exec postgres pg_isready -h 127.0.0.1 -U magento && break; sleep 2; done
+          if [ "$PART" = search ]; then
+            docker exec postgres psql -U magento -d magento_integration_tests -c 'CREATE EXTENSION vector' -c 'CREATE EXTENSION pg_textsearch'
+          else
+            for i in $(seq 60); do curl -fs http://127.0.0.1:9200/_cluster/health && break; sleep 2; done
+            for i in $(seq 60); do curl -fs -o /dev/null -u guest:guest http://127.0.0.1:15672/api/overview && break; sleep 2; done
+          fi
+
+      - name: Select the tests of this part
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          case "$PART" in
+            adapter) php .github/postgres/prepare-integration.php . modules opensearch ;;
+            search) php .github/postgres/prepare-integration.php . modules postgres ;;
+            *) php .github/postgres/prepare-integration.php . "$PART" 18 ;;
+          esac
+
+      - name: Run the tests
+        working-directory: dev/tests/integration
+        run: ../../../vendor/bin/phpunit -c phpunit-postgres.xml --log-junit="$RUNNER_TEMP/junit-${{ matrix.part }}.xml"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-${{ matrix.part }}
+          path: ${{ runner.temp }}/junit-${{ matrix.part }}.xml
+          if-no-files-found: ignore
+
+  summary:
+    name: Summary
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.package && 'Genaker/postgento' || github.repository }}
+          ref: ${{ inputs.package && 'main' || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: reports
+      - run: php .github/postgres/summary.php reports | tee -a "$GITHUB_STEP_SUMMARY"
