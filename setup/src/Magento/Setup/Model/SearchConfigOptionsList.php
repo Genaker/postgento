@@ -148,9 +148,14 @@ class SearchConfigOptionsList
      */
     public function getAvailableSearchEngineList(): array
     {
-        return [
+        $engines = [
             'elasticsearch8' => 'Elasticsearch 8.x (deprecated)',
             'opensearch' => 'OpenSearch'
         ];
+        // The module can be deleted, and then there is no such engine
+        if (class_exists(\Genaker\PgSearch\Model\Client::class)) {
+            $engines['postgres'] = 'PostgreSQL';
+        }
+        return $engines;
     }
 }

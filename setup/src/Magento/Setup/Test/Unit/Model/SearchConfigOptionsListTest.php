@@ -36,9 +36,11 @@ class SearchConfigOptionsListTest extends TestCase
         $this->assertEquals('search-engine', $optionsList[0]->getName());
 
         $selectOptions = $optionsList[0]->getSelectOptions();
-        $this->assertCount(2, $selectOptions);
+        $hasModule = class_exists(\Genaker\PgSearch\Model\Client::class);
+        $this->assertCount($hasModule ? 3 : 2, $selectOptions);
         $this->assertContains('elasticsearch8', $selectOptions);
         $this->assertContains('opensearch', $selectOptions);
+        $this->assertSame($hasModule, in_array('postgres', $selectOptions, true));
 
         $this->assertArrayHasKey(1, $optionsList);
         $this->assertInstanceOf(TextConfigOption::class, $optionsList[1]);
