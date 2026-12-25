@@ -1,0 +1,92 @@
+name: Performance, MySQL and Postgres
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Size of the test data (setup/performance-toolkit/profiles/ce)
+        type: choice
+        options: [small, medium]
+        default: small
+  push:
+    branches: ["main"]
+    paths:
+      - "dev/tests/postgres-performance/**"
+      - ".github/workflows/performance.yml"
+      - "composer.lock"
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: Compare on one machine
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      PROFILE: ${{ inputs.profile || 'small' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Start the databases with equal memory and a write to disk for every commit
+        run: |
+          docker run -d --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=magento -e MYSQL_ROOT_HOST=% -e MYSQL_DATABASE=magento \
+            mysql:8.4 --skip-log-bin --innodb-buffer-pool-size=1G --innodb-redo-log-capacity=1G \
+            --innodb-flush-log-at-trx-commit=1 --restrict-fk-on-non-standard-key=OFF
+          docker run -d --name postgres -p 5432:5432 --shm-size=1g -e POSTGRES_USER=magento -e POSTGRES_PASSWORD=magento \
+            -e POSTGRES_DB=magento postgres:18 -c shared_buffers=1GB -c max_wal_size=1GB -c random_page_cost=1.1
+          docker run -d --name opensearch -p 9200:9200 -e discovery.type=single-node -e DISABLE_SECURITY_PLUGIN=true \
+            -e DISABLE_INSTALL_DEMO_CONFIG=true -e "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g" opensearchproject/opensearch:2.19.1
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, pdo_mysql, intl, gd, soap, xsl, zip, bcmath, sockets, sodium, ftp, opcache
+          ini-values: memory_limit=-1, opcache.enable_cli=1
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Wait for the services
+        run: |
+          for i in $(seq 60); do docker exec postgres pg_isready -h 127.0.0.1 -U magento && break; sleep 2; done
+          for i in $(seq 60); do docker exec mysql mysqladmin ping -h 127.0.0.1 -uroot -pmagento --silent && break; sleep 2; done
+          for i in $(seq 60); do curl -fs http://127.0.0.1:9200/_cluster/health && break; sleep 2; done
+
+      - name: Install both shops and create the same test data
+        run: |
+          for database in mysql postgresql; do
+            user=magento; [ $database = mysql ] && user=root
+            rm -rf app/etc/env.php app/etc/config.php generated/code generated/metadata var/cache
+            bin/magento setup:install --no-interaction --db-engine=$database --db-host=127.0.0.1 --db-name=magento \
+              --db-user=$user --db-password=magento --base-url=http://localhost/ --backend-frontname=admin \
+              --admin-user=admin --admin-password=Test12345x --admin-email=admin@example.com \
+              --admin-firstname=Admin --admin-lastname=User --search-engine=opensearch \
+              --opensearch-host=127.0.0.1 --opensearch-port=9200 --opensearch-index-prefix=$database
+            bin/magento setup:perf:generate-fixtures setup/performance-toolkit/profiles/ce/$PROFILE.xml
+            if [ $database = postgresql ]; then bin/magento postgento:maintenance analyze; fi
+            cp app/etc/env.php "$RUNNER_TEMP/env.$database.php"
+          done
+
+      - name: Run the scenarios, two rounds in turn
+        run: |
+          for round in 1 2; do
+            for database in mysql postgresql; do
+              cp "$RUNNER_TEMP/env.$database.php" app/etc/env.php
+              rm -rf var/cache generated/code generated/metadata
+              php dev/tests/postgres-performance/scenarios.php --runs=1 > /dev/null
+              php dev/tests/postgres-performance/scenarios.php --runs=7 > "$RUNNER_TEMP/$database.$round.jsonl"
+            done
+          done
+
+      - name: Report
+        if: always()
+        run: |
+          for round in 1 2; do
+            echo "## Round $round"
+            php dev/tests/postgres-performance/compare.php "$RUNNER_TEMP/mysql.$round.jsonl" "$RUNNER_TEMP/postgresql.$round.jsonl"
+            echo
+          done | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,9 @@
 <?php
 /**
  * Print the totals and the failed tests of all JUnit files in a directory as Markdown.
+ * Exit with an error if a test failed that is not in known-failures.txt, or if a report is missing.
+ *
+ *   php summary.php <directory> [<number of reports>]
  */
 declare(strict_types=1);
 
@@ -25,8 +28,22 @@ foreach ($files as $file) {
     }
 }
 ksort($failed);
-echo "## Integration tests on Postgres\n\n";
-echo "$reports reports, $total tests, $skipped skipped, " . count($failed) . " failed.\n\n";
-foreach ($failed as $name => $message) {
-    echo '- `' . $name . '`: ' . strtr($message, ['`' => "'", '<' => '&lt;']) . "\n";
+$known = array_filter(
+    file(__DIR__ . '/known-failures.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES),
+    fn ($line) => $line[0] !== '#'
+);
+$isKnown = fn (string $test): bool => (bool)array_filter($known, fn ($prefix) => str_starts_with($test, $prefix));
+$new = array_filter($failed, fn ($test) => !$isKnown($test), ARRAY_FILTER_USE_KEY);
+echo "## Integration tests\n\n";
+echo "$reports reports, $total tests, $skipped skipped, " . count($failed) . " failed, " . count($new)
+    . " of them are new.\n\n";
+foreach (['New failures' => $new, 'Known failures' => array_diff_key($failed, $new)] as $title => $tests) {
+    echo $tests ? "### $title\n\n" : '';
+    foreach ($tests as $name => $message) {
+        echo '- `' . $name . '`: ' . strtr($message, ['`' => "'", '<' => '&lt;']) . "\n";
+    }
+    echo $tests ? "\n" : '';
 }
+$missing = isset($argv[2]) && $reports < (int)$argv[2];
+echo $missing ? "Reports of $argv[2] parts were expected.\n" : '';
+exit($new || $missing ? 1 : 0);

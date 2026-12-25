@@ -1,6 +1,6 @@
 <?php
 /**
- * Prepare the integration tests to run on Postgres:
+ * Prepare the integration tests to run on Postgres, or on MySQL with DATABASE=mysql:
  *   php prepare-integration.php <magento root> <part> <parts>   one part of Magento's own tests
  *   php prepare-integration.php <magento root> modules <engine> the tests of the Postgres modules
  */
@@ -56,10 +56,11 @@ $xml = preg_replace_callback(
 );
 file_put_contents('phpunit-postgres.xml', $xml);
 
+$mysql = getenv('DATABASE') === 'mysql';
 $config = [
-    'db-engine' => 'postgresql',
-    'db-host' => '127.0.0.1:5432',
-    'db-user' => 'magento',
+    'db-engine' => $mysql ? 'mysql' : 'postgresql',
+    'db-host' => $mysql ? '127.0.0.1' : '127.0.0.1:5432',
+    'db-user' => $mysql ? 'root' : 'magento',
     'db-password' => 'magento',
     'db-name' => 'magento_integration_tests',
     'db-prefix' => '',

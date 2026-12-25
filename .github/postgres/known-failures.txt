@@ -1,0 +1,11 @@
+# Tests of Magento that fail for a reason that is not an error of PostGento. One test, or the start of its name, in a line.
+# The summary of a run counts every other failure as new.
+
+# The test checks or sends MySQL's own SQL
+Magento\Framework\Api\ExtensionAttribute\JoinProcessorTest::testProcessSqlSelectVerification
+Magento\Framework\Backup\DbTest::testBackupAndRollbackIncludesCustomTriggers
+Magento\Framework\Model\ResourceModel\Db\ProfilerTest::
+Magento\Setup\Console\Command\GenerateFixturesCommandTest::testExecute
+
+# The test gives text as the id of a session. MySQL takes the number at its start, Postgres refuses it
+Magento\Security\Model\ResourceModel\AdminSessionInfo\CollectionTest::testUpdateActiveSessionsStatus

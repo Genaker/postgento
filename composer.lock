@@ -1695,16 +1695,16 @@
         },
         {
             "name": "genaker/postgento-search",
-            "version": "v0.1.0",
+            "version": "v0.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Genaker/postgento-search.git",
-                "reference": "c30c38799e187fba7c8a9259c96bfa658bab2ee6"
+                "reference": "3336f7c79f6db41a9a264a8d6ddf8ce77c99e38c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Genaker/postgento-search/zipball/c30c38799e187fba7c8a9259c96bfa658bab2ee6",
-                "reference": "c30c38799e187fba7c8a9259c96bfa658bab2ee6",
+                "url": "https://api.github.com/repos/Genaker/postgento-search/zipball/3336f7c79f6db41a9a264a8d6ddf8ce77c99e38c",
+                "reference": "3336f7c79f6db41a9a264a8d6ddf8ce77c99e38c",
                 "shasum": ""
             },
             "require": {
@@ -1735,10 +1735,10 @@
             ],
             "description": "Catalog search and vectors in PostgreSQL for PostGento",
             "support": {
-                "source": "https://github.com/Genaker/postgento-search/tree/v0.1.0",
+                "source": "https://github.com/Genaker/postgento-search/tree/v0.1.1",
                 "issues": "https://github.com/Genaker/postgento-search/issues"
             },
-            "time": "2026-12-25T18:53:02+00:00"
+            "time": "2026-12-25T19:08:39+00:00"
         },
         {
             "name": "guzzlehttp/guzzle",

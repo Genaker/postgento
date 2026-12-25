@@ -1,9 +1,17 @@
 name: Integration tests on Postgres
+run-name: Integration tests on ${{ inputs.database == 'mysql' && 'MySQL' || 'Postgres' }}
 on:
   push:
     branches: ["main"]
+    paths-ignore: ["**.md"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      database:
+        description: MySQL shows whether a failure has anything to do with Postgres
+        type: choice
+        options: [postgres, mysql]
+        default: postgres
   workflow_call:
     inputs:
       package:
@@ -17,17 +25,19 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: postgres-integration-${{ github.ref }}
+  group: integration-${{ github.ref }}-${{ inputs.database || 'postgres' }}
   cancel-in-progress: true
 jobs:
   tests:
     name: ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 90
+    env:
+      DATABASE: ${{ inputs.database || 'postgres' }}
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.parts || '["adapter", "search", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]') }}
+        part: ${{ fromJSON(inputs.parts || (inputs.database == 'mysql' && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]') || '["adapter", "search", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,6 +66,12 @@ jobs:
               -e "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g" opensearchproject/opensearch:2.19.1
             docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:4.2-management
           fi
+          if [ "$DATABASE" = mysql ]; then
+            docker run -d --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=magento -e MYSQL_ROOT_HOST=% \
+              -e MYSQL_DATABASE=magento_integration_tests mysql:8.4 --log-bin-trust-function-creators=1 \
+              --restrict-fk-on-non-standard-key=OFF --innodb-flush-log-at-trx-commit=0 --innodb-buffer-pool-size=512M
+            exit 0
+          fi
           docker run -d --name postgres -p 5432:5432 -e POSTGRES_USER=magento -e POSTGRES_PASSWORD=magento \
             -e POSTGRES_DB=magento_integration_tests "$image" \
             -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c shared_buffers=512MB $preload
@@ -67,6 +83,12 @@ jobs:
           ini-values: memory_limit=-1
           tools: composer:v2
           coverage: none
+
+      - name: Install what some tests need
+        run: |
+          # Old names of time zones, as Europe/Kiev, are in a package of their own
+          sudo apt-get update -q
+          sudo apt-get install -yq tzdata-legacy
 
       - name: Install dependencies
         env:
@@ -92,7 +114,11 @@ jobs:
         env:
           PART: ${{ matrix.part }}
         run: |
-          for i in $(seq 60); do docker exec postgres pg_isready -h 127.0.0.1 -U magento && break; sleep 2; done
+          if [ "$DATABASE" = mysql ]; then
+            for i in $(seq 60); do docker exec mysql mysqladmin ping -h 127.0.0.1 -uroot -pmagento --silent && break; sleep 2; done
+          else
+            for i in $(seq 60); do docker exec postgres pg_isready -h 127.0.0.1 -U magento && break; sleep 2; done
+          fi
           if [ "$PART" = search ]; then
             docker exec postgres psql -U magento -d magento_integration_tests -c 'CREATE EXTENSION vector' -c 'CREATE EXTENSION pg_textsearch'
           else
@@ -112,7 +138,10 @@ jobs:
 
       - name: Run the tests
         working-directory: dev/tests/integration
-        run: ../../../vendor/bin/phpunit -c phpunit-postgres.xml --log-junit="$RUNNER_TEMP/junit-${{ matrix.part }}.xml"
+        run: |
+          # The summary decides whether the run passed: it knows the tests that fail for a known reason
+          ../../../vendor/bin/phpunit -c phpunit-postgres.xml --log-junit="$RUNNER_TEMP/junit-${{ matrix.part }}.xml" || true
+          test -s "$RUNNER_TEMP/junit-${{ matrix.part }}.xml"
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -135,4 +164,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: reports
-      - run: php .github/postgres/summary.php reports | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Report
+        env:
+          PARTS: ${{ inputs.parts && '' || inputs.database == 'mysql' && '18' || '20' }}
+        run: |
+          set -o pipefail
+          php .github/postgres/summary.php reports $PARTS | tee -a "$GITHUB_STEP_SUMMARY"
