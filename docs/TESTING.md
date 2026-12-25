@@ -5,6 +5,7 @@
 | Magento's own integration tests that concern the database, about 8,800, on Postgres | [`postgres-integration-tests.yml`](../.github/workflows/postgres-integration-tests.yml), 18 parts at once | Every push and pull request |
 | Integration tests of the adapter and of the search module | The same workflow, parts `adapter` and `search` | The same |
 | Installation on Postgres, `setup:db:status`, a guest order, compilation, unit tests of both modules, browser tests | [`postgres-adapter.yml`](../.github/workflows/postgres-adapter.yml) | The same |
+| The same integration tests on Postgres 17 and 16 | [`before-release.yml`](../.github/workflows/before-release.yml), Run workflow | By hand, before a release |
 | The same integration tests on MySQL, to compare; MySQL itself is not supported | The first workflow, Run workflow, database `mysql` | By hand |
 | All of Magento's integration tests, about 14,000 | The first workflow, Run workflow, `all` | By hand, after an [update](UPDATING.md) from Mage-OS |
 | Speed on MySQL and Postgres | [`performance.yml`](../.github/workflows/performance.yml), see [Performance](PERFORMANCE.md) | By hand, and when the modules change |

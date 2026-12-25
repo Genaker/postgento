@@ -1,5 +1,5 @@
 name: Integration tests on Postgres
-run-name: Integration tests on ${{ inputs.database == 'mysql' && 'MySQL' || 'Postgres' }}
+run-name: Integration tests on ${{ inputs.database == 'mysql' && 'MySQL' || format('Postgres {0}', inputs.postgres || '18') }}
 on:
   push:
     branches: ["main"]
@@ -12,6 +12,11 @@ on:
         type: choice
         options: [postgres, mysql]
         default: postgres
+      postgres:
+        description: Version of Postgres
+        type: choice
+        options: ["18", "17", "16"]
+        default: "18"
       all:
         description: Also run the tests that have nothing to do with the database
         type: boolean
@@ -21,15 +26,16 @@ on:
       package:
         description: Module of PostGento to replace with the code of the calling repository
         type: string
-        required: true
       parts:
         description: JSON list of the parts to run
         type: string
-        required: true
+      postgres:
+        description: Version of Postgres
+        type: string
 permissions:
   contents: read
 concurrency:
-  group: integration-${{ github.ref }}-${{ inputs.database || 'postgres' }}
+  group: integration-${{ github.ref }}-${{ inputs.database || 'postgres' }}-${{ inputs.postgres || '18' }}
   cancel-in-progress: true
 jobs:
   tests:
@@ -39,6 +45,7 @@ jobs:
     env:
       DATABASE: ${{ inputs.database || 'postgres' }}
       ALL_TESTS: ${{ inputs.all || false }}
+      POSTGRES: ${{ inputs.postgres || '18' }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,17 +61,21 @@ jobs:
         env:
           PART: ${{ matrix.part }}
         run: |
-          image=postgres:18
+          image=postgres:$POSTGRES
           preload=
           if [ "$PART" = search ]; then
-            version=1.7.0
-            mkdir -p "$RUNNER_TEMP/pg" && cd "$RUNNER_TEMP/pg"
-            curl -fsSLo textsearch.zip "https://github.com/timescale/pg_textsearch/releases/download/v$version/pg-textsearch-v$version-pg18-amd64.zip"
-            unzip -q textsearch.zip
-            printf 'FROM pgvector/pgvector:pg18\nCOPY *.deb /tmp/\nRUN dpkg -i /tmp/*.deb\n' > Dockerfile
-            docker build -q -t postgres-search .
-            image=postgres-search
-            preload="-c shared_preload_libraries=pg_textsearch"
+            image=pgvector/pgvector:pg$POSTGRES
+            # pg_textsearch needs Postgres 17
+            if [ "$POSTGRES" != 16 ]; then
+              version=1.7.0
+              mkdir -p "$RUNNER_TEMP/pg" && cd "$RUNNER_TEMP/pg"
+              curl -fsSLo textsearch.zip "https://github.com/timescale/pg_textsearch/releases/download/v$version/pg-textsearch-v$version-pg$POSTGRES-amd64.zip"
+              unzip -q textsearch.zip
+              printf 'FROM %s\nCOPY *.deb /tmp/\nRUN dpkg -i /tmp/*.deb\n' "$image" > Dockerfile
+              docker build -q -t postgres-search .
+              image=postgres-search
+              preload="-c shared_preload_libraries=pg_textsearch"
+            fi
           else
             docker run -d --name opensearch -p 9200:9200 -e discovery.type=single-node \
               -e DISABLE_SECURITY_PLUGIN=true -e DISABLE_INSTALL_DEMO_CONFIG=true \
@@ -125,7 +136,10 @@ jobs:
             for i in $(seq 60); do docker exec postgres pg_isready -h 127.0.0.1 -U magento && break; sleep 2; done
           fi
           if [ "$PART" = search ]; then
-            docker exec postgres psql -U magento -d magento_integration_tests -c 'CREATE EXTENSION vector' -c 'CREATE EXTENSION pg_textsearch'
+            docker exec postgres psql -U magento -d magento_integration_tests -c 'CREATE EXTENSION vector'
+            if [ "$POSTGRES" != 16 ]; then
+              docker exec postgres psql -U magento -d magento_integration_tests -c 'CREATE EXTENSION pg_textsearch'
+            fi
           else
             for i in $(seq 60); do curl -fs http://127.0.0.1:9200/_cluster/health && break; sleep 2; done
             for i in $(seq 60); do curl -fs -o /dev/null -u guest:guest http://127.0.0.1:15672/api/overview && break; sleep 2; done
@@ -160,7 +174,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: junit-${{ matrix.part }}
+          name: junit-${{ env.POSTGRES }}-${{ matrix.part }}
           path: ${{ runner.temp }}/junit-${{ matrix.part }}*.xml
           if-no-files-found: ignore
 
@@ -177,6 +191,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
+          pattern: junit-${{ inputs.postgres || '18' }}-*
           path: reports
       - name: Report
         env:

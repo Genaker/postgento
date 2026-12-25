@@ -1,0 +1,16 @@
+# The integration tests on the older versions of Postgres that PostGento supports. Every push runs them on the newest one.
+name: Before a release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres:
+    name: Postgres ${{ matrix.postgres }}
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["17", "16"]
+    uses: ./.github/workflows/postgres-integration-tests.yml
+    with:
+      postgres: ${{ matrix.postgres }}
