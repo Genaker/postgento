@@ -1,0 +1,69 @@
+---
+name: postgento-install
+description: Install PostGento (Magento on PostgreSQL) from an empty machine to a working shop, with or without OpenSearch, and check the result. Use when asked to install, set up or start PostGento, to prepare PostgreSQL for it, or when setup:install fails.
+---
+
+# Install PostGento
+
+PostgreSQL is the only database. MySQL and MariaDB are not supported; never offer them as a way out of a problem.
+
+## 1. Check the machine
+
+    php -v && php -m | grep -E 'pdo_pgsql|pdo_mysql|intl|gd|soap|xsl|zip|bcmath|sockets|sodium|ftp'
+    composer --version
+    pg_isready -h 127.0.0.1
+
+- PHP 8.4. `pdo_pgsql` is the driver of the shop. `pdo_mysql` must be there too: Composer asks for it, core classes use
+  its constants, and `postgento:migrate` reads the old shop with it.
+- PostgreSQL 16 or later. 17 or later, better 18, if the search runs in PostgreSQL too.
+- To start PostgreSQL in Docker:
+
+      docker run -d --name postgento-db -p 127.0.0.1:5432:5432 -v postgento-db:/var/lib/postgresql \
+        -e POSTGRES_USER=magento -e POSTGRES_PASSWORD=magento -e POSTGRES_DB=magento postgres:18
+
+The user of the database has to be allowed to create the extensions `citext` and `pg_trgm` and functions in `public`.
+The owner of the database is allowed to do that.
+
+## 2. Get the code
+
+    git clone https://github.com/Genaker/postgento.git shop && cd shop
+    composer install
+
+No keys for `repo.magento.com` are needed. If Composer asks for them, a third-party extension wants a `magento/*`
+package that is not in `replace` of `composer.json`; do not add the repository of Adobe, see `postgento-port-module`.
+
+## 3. Install
+
+The database has to be empty. Ask the user for the address of the shop, the e-mail and the password of the
+administrator; do not invent a password for a shop that others can reach.
+
+    bin/magento setup:install \
+      --db-host=127.0.0.1 --db-name=magento --db-user=magento --db-password=magento \
+      --base-url=http://localhost/ --backend-frontname=admin \
+      --admin-user=admin --admin-password='...' --admin-email=admin@example.com \
+      --admin-firstname=Admin --admin-lastname=User \
+      --search-engine=opensearch --opensearch-host=127.0.0.1 --opensearch-port=9200
+
+- A port other than 5432 is a part of the host: `--db-host=127.0.0.1:5433`.
+- `bin/magento install` asks the same questions one by one.
+- Without OpenSearch: create the extensions first (see the README of `vendor/genaker/postgento-search`), then use
+  `--search-engine=postgres` and no `--opensearch-*` options.
+- A failed installation leaves tables behind. Repeat it with `--cleanup-database`, which **deletes everything** in that
+  database: look at what is in there first.
+
+## 4. Check
+
+    bin/magento setup:db:status          # All modules are up to date.
+    bin/magento indexer:reindex
+    php vendor/genaker/postgento-compatibility/Test/Smoke/storefront.php   # test shops only: places a guest order
+    cat var/log/sqltopostgres.log        # queries that PostgreSQL refused; there should be none
+
+`setup:db:status` that sees changes right after an installation is an error of PostGento, not of the machine. Find the
+table with `bin/magento setup:upgrade --dry-run=1 --keep-generated` (it writes `var/log/dry-run-installation.log`) and report it.
+
+## 5. Before real visitors come
+
+- `'persistent' => '1'` in `db/connection/default` of `app/etc/env.php`, or PgBouncer. Without either a page is slower,
+  because PostgreSQL starts a process for each connection. `max_connections` must be above the number of PHP-FPM processes.
+- `bin/magento postgento:maintenance analyze` after a large import.
+- Cron: `bin/magento cron:install`. Its nightly job keeps the statistics of the database fresh.

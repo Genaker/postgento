@@ -5,13 +5,13 @@
 | Magento's own integration tests, about 14,000, on Postgres | [`postgres-integration-tests.yml`](../.github/workflows/postgres-integration-tests.yml), 18 parts at once | Every push and pull request, about 20 minutes |
 | Integration tests of the adapter and of the search module | The same workflow, parts `adapter` and `search` | The same |
 | Installation on Postgres, `setup:db:status`, a guest order, compilation, unit tests of both modules | [`postgres-adapter.yml`](../.github/workflows/postgres-adapter.yml) | The same |
-| The same integration tests on MySQL | The first workflow, Run workflow, database `mysql` | By hand |
+| The same integration tests on MySQL, to compare; MySQL itself is not supported | The first workflow, Run workflow, database `mysql` | By hand |
 | Speed on MySQL and Postgres | [`performance.yml`](../.github/workflows/performance.yml), see [Performance](PERFORMANCE.md) | By hand, and when the modules change |
 
 ## Reading the result
 
 The job **Summary** lists the failed tests. Some tests of Magento cannot pass on Postgres, for example those that compare
-the text of a query with MySQL's quotes. They are in
+the text of a query with MySQL's quotes, and some fail on every database. They are in
 [`known-failures.txt`](../.github/postgres/known-failures.txt) with the reason, and the run stays green with them. Any
 other failure makes it red.
 

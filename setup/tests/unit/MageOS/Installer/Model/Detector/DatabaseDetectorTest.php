@@ -39,14 +39,14 @@ class DatabaseDetectorTest extends TestCase
             $this->assertArrayHasKey('host', $result);
             $this->assertArrayHasKey('port', $result);
             $this->assertEquals('localhost', $result['host']);
-            $this->assertContains($result['port'], [3306, 3307]);
+            $this->assertContains($result['port'], [5432, 5433]);
         } else {
             // No database running - that's OK for unit tests
             $this->assertNull($result);
         }
     }
 
-    public function testDetectChecksCommonMysqlPorts(): void
+    public function testDetectChecksCommonPostgresPorts(): void
     {
         // This test verifies behavior - actual detection depends on system state
         $result = $this->detector->detect();
@@ -54,8 +54,8 @@ class DatabaseDetectorTest extends TestCase
         // Result should be null (no DB) or have standard port
         if ($result !== null) {
             $this->assertIsInt($result['port']);
-            $this->assertGreaterThanOrEqual(3306, $result['port']);
-            $this->assertLessThanOrEqual(3307, $result['port']);
+            $this->assertGreaterThanOrEqual(5432, $result['port']);
+            $this->assertLessThanOrEqual(5433, $result['port']);
         }
 
         $this->expectNotToPerformAssertions();

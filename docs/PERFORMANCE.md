@@ -1,6 +1,6 @@
 # Performance
 
-The aim: no slower than Magento on MySQL. Queries and logic of Magento are not changed; all the work is in the adapter
+The aim: no slower than Magento on MySQL, which is here only to compare with. Queries and logic of Magento are not changed; all the work is in the adapter
 and in how the database is set up.
 
 ## Run it yourself
@@ -72,6 +72,16 @@ persistent.
 | Bulk load of 100,000 rows into the order grid | 7 s | 14 s |
 | An indexer query of 15 tables for 10 products | 1.4 ms | 5.7 ms |
 | `setup:install` | 93-98 s | 103-108 s |
+
+On a small shop two more scenarios were slower, in both rounds on GitHub (1,200 products, 25 December 2026):
+
+| Scenario | MySQL | Postgres |
+|---|---|---|
+| Products of a store sorted by price | 14 ms | 20-21 ms |
+| Mass update of 500 products | 296-300 ms | 392-407 ms |
+
+With 118,000 products the first one is faster on Postgres and the second one equal, as the tables above show. In the same
+run reindexing took 0.63 to 0.85 of the time of MySQL, and saving products and placing orders took as long.
 
 So switch persistent connections on: see
 [Connections](https://github.com/Genaker/postgento-compatibility#connections). The bulk load is slower because of the

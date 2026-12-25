@@ -130,7 +130,7 @@ class ConfigOptionsList implements ConfigOptionsListInterface
                 ConfigOptionsListConstants::CONFIG_PATH_DB_CONNECTION_DEFAULT .
                 '/' . ConfigOptionsListConstants::KEY_ENGINE,
                 'Database server engine',
-                'innodb'
+                'postgresql'
             ),
             new TextConfigOption(
                 ConfigOptionsListConstants::INPUT_KEY_DB_PASSWORD,

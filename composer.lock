@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cec6df00e0e353374783512cd9c6fdf9",
+    "content-hash": "5ec7c9e1d021c2c50cf01c7dc9ec9c15",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -1654,16 +1654,16 @@
         },
         {
             "name": "genaker/postgento-compatibility",
-            "version": "v0.1.0",
+            "version": "v0.1.1",
             "source": {
                 "type": "git",
-                "url": "https://github.com/Genaker/postgento-compatibility.git",
-                "reference": "78d49ad65294465ed6ac95bfb5d878f77be1182d"
+                "url": "https://github.com/Genaker/postgento-compatibility",
+                "reference": "4129b111ea4e8ce09b840d660b3d3f72852ea260"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Genaker/postgento-compatibility/zipball/78d49ad65294465ed6ac95bfb5d878f77be1182d",
-                "reference": "78d49ad65294465ed6ac95bfb5d878f77be1182d",
+                "url": "https://api.github.com/repos/Genaker/postgento-compatibility/zipball/4129b111ea4e8ce09b840d660b3d3f72852ea260",
+                "reference": "4129b111ea4e8ce09b840d660b3d3f72852ea260",
                 "shasum": ""
             },
             "require": {
@@ -1687,18 +1687,14 @@
                 "Apache-2.0"
             ],
             "description": "PostgreSQL adapter for PostGento, Magento on PostgreSQL",
-            "support": {
-                "source": "https://github.com/Genaker/postgento-compatibility/tree/v0.1.0",
-                "issues": "https://github.com/Genaker/postgento-compatibility/issues"
-            },
-            "time": "2026-12-25T18:53:02+00:00"
+            "time": "2026-12-25T19:42:57+00:00"
         },
         {
             "name": "genaker/postgento-search",
             "version": "v0.1.1",
             "source": {
                 "type": "git",
-                "url": "https://github.com/Genaker/postgento-search.git",
+                "url": "https://github.com/Genaker/postgento-search",
                 "reference": "3336f7c79f6db41a9a264a8d6ddf8ce77c99e38c"
             },
             "dist": {
@@ -1734,10 +1730,6 @@
                 "Apache-2.0"
             ],
             "description": "Catalog search and vectors in PostgreSQL for PostGento",
-            "support": {
-                "source": "https://github.com/Genaker/postgento-search/tree/v0.1.1",
-                "issues": "https://github.com/Genaker/postgento-search/issues"
-            },
             "time": "2026-12-25T19:08:39+00:00"
         },
         {

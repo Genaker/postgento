@@ -96,7 +96,7 @@ class ThemeConfigurer
     {
         try {
             $pdo = new \PDO(
-                sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $dbConfig->host, $dbConfig->name),
+                $dbConfig->getDsn(),
                 $dbConfig->user,
                 $dbConfig->password,
                 [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_TIMEOUT => 5]

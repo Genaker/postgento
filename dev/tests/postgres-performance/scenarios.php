@@ -50,7 +50,7 @@ $simpleIds = array_map('intval', $connection->fetchCol(
         ->where('has_options = 0')->where('required_options = 0')->order('entity_id')->limit(500)
 ));
 if (count($ids) < 100 || count($simpleIds) < 50) {
-    fwrite(STDERR, "Not enough products. Create test data first, see README.md.\n");
+    fwrite(STDERR, "Not enough products. Create test data first, see docs/PERFORMANCE.md.\n");
     exit(1);
 }
 $pick = function (int $count, array $from) {

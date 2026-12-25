@@ -47,13 +47,14 @@ class DatabaseConfig
 
             // Detect database
             $detected = spin(
-                message: 'Detecting MySQL/MariaDB...',
+                message: 'Detecting PostgreSQL...',
                 callback: fn () => $this->databaseDetector->detect()
             );
 
             if ($detected) {
                 info(sprintf('✓ Detected database on %s:%d', $detected['host'], $detected['port']));
-                $defaultHost = $detected['host'];
+                $port = $detected['port'];
+                $defaultHost = $detected['host'] . ($port === 5432 ? '' : ':' . $port);
             } else {
                 warning('No database detected on common ports');
                 $defaultHost = 'localhost';
@@ -64,7 +65,7 @@ class DatabaseConfig
                 label: 'Database host',
                 default: $defaultHost,
                 placeholder: 'localhost',
-                hint: 'MySQL/MariaDB hostname or IP'
+                hint: 'PostgreSQL host name or IP, with :port if it is not 5432'
             );
 
             // Database name
@@ -82,9 +83,9 @@ class DatabaseConfig
             // Database user
             $user = text(
                 label: 'Database user',
-                default: 'root',
-                placeholder: 'root',
-                hint: 'User must have CREATE, ALTER, DROP permissions'
+                default: 'magento',
+                placeholder: 'magento',
+                hint: 'User must own the database, or be allowed to create one'
             );
 
             // Database password

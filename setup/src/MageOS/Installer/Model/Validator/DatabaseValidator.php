@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace MageOS\Installer\Model\Validator;
 
+use MageOS\Installer\Model\VO\DatabaseConfiguration;
+
 /**
  * Validates database connection parameters
  */
@@ -23,8 +25,7 @@ class DatabaseValidator
     public function validate(string $host, string $name, string $user, string $password): array
     {
         try {
-            $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $host, $name);
-            $pdo = new \PDO($dsn, $user, $password, [
+            $pdo = new \PDO((new DatabaseConfiguration($host, $name, $user, $password))->getDsn(), $user, $password, [
                 \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
                 \PDO::ATTR_TIMEOUT => 5,
             ]);
@@ -83,17 +84,14 @@ class DatabaseValidator
     public function createDatabaseIfNotExists(string $host, string $name, string $user, string $password): array
     {
         try {
-            // Connect without specifying database
-            $dsn = sprintf('mysql:host=%s;charset=utf8mb4', $host);
-            $pdo = new \PDO($dsn, $user, $password, [
+            // Every PostgreSQL server has this database, and a connection needs one
+            $pdo = new \PDO((new DatabaseConfiguration($host, 'postgres', $user, $password))->getDsn(), $user, $password, [
                 \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
                 \PDO::ATTR_TIMEOUT => 5,
             ]);
 
             // Check if database exists using prepared statement
-            $stmt = $pdo->prepare(
-                'SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = :name'
-            );
+            $stmt = $pdo->prepare('SELECT datname FROM pg_database WHERE datname = :name');
             $stmt->execute(['name' => $name]);
 
             if ($stmt->fetch()) {
@@ -105,14 +103,9 @@ class DatabaseValidator
             }
 
             // Database name is already validated by validateDatabaseName() to contain
-            // only [a-zA-Z0-9_-], so backtick-quoting is safe here.
+            // only [a-zA-Z0-9_-], so it is safe between quotes.
             // PDO prepared statements don't support parameterized identifiers.
-            $pdo->exec(
-                sprintf(
-                    'CREATE DATABASE IF NOT EXISTS `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci',
-                    str_replace('`', '``', $name)
-                )
-            );
+            $pdo->exec(sprintf('CREATE DATABASE "%s" ENCODING \'UTF8\' TEMPLATE template0', $name));
 
             return [
                 'created' => true,

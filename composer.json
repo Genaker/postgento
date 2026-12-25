@@ -388,13 +388,18 @@
     },
     "prefer-stable": true,
     "minimum-stability": "dev",
-    "repositories": [{
-        "name": "postgento-search",
-        "type": "vcs",
-        "url": "https://github.com/Genaker/postgento-search"
-    },{
-        "name": "postgento-compatibility",
-        "type": "vcs",
-        "url": "https://github.com/Genaker/postgento-compatibility"
-    }]
+    "repositories": [
+        {
+            "name": "postgento-search",
+            "type": "vcs",
+            "url": "https://github.com/Genaker/postgento-search",
+            "no-api": true
+        },
+        {
+            "name": "postgento-compatibility",
+            "type": "vcs",
+            "url": "https://github.com/Genaker/postgento-compatibility",
+            "no-api": true
+        }
+    ]
 }
