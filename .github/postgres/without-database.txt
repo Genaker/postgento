@@ -1,0 +1,68 @@
+# Tests of Magento that have nothing to do with the database, in dev/tests/integration/testsuite/Magento. They do not run
+# after a push: PostGento changes nothing there. "Run workflow" with "all" runs them too.
+
+# Content Security Policy, static files, layout and themes
+Csp
+Deploy
+Framework/Css
+Framework/Locale
+Framework/Translate
+Framework/TranslateCachingTest.php
+Framework/TranslateTest.php
+Framework/View
+Test/Integrity
+
+# Delivery services, statistics and advertising of other companies
+Dhl
+Fedex
+GoogleAdwords
+GoogleAnalytics
+GoogleGtag
+Ups
+Usps
+
+# Parts of the framework without queries. The queue in the database is tested in MysqlMq, RabbitMQ is not our subject
+Framework/Archive
+Framework/Async
+Framework/Code
+Framework/Communication
+Framework/Composer
+Framework/Console
+Framework/DataObject
+Framework/Encryption
+Framework/Error
+Framework/Exception
+Framework/File
+Framework/Filesystem
+Framework/Filter
+Framework/GraphQl
+Framework/GraphQlSchemaStitching
+Framework/HTTP
+Framework/Image
+Framework/Interception
+Framework/Json
+Framework/Jwt
+Framework/Mail
+Framework/Message
+Framework/MessageQueue
+Framework/ObjectManager
+Framework/Pricing
+Framework/Profiler
+Framework/ProfilerTest.php
+Framework/Reflection
+Framework/Stdlib
+Framework/Stomp
+Framework/Url
+Framework/UrlTest.php
+Framework/Validator
+Framework/ValidatorFactoryTest.php
+
+# The web server, documentation and examples
+Cookie
+JwtFrameworkAdapter
+PageCache
+Phpserver
+SwaggerWebapi
+TestModuleOverrideConfig
+TestModuleSample
+Version

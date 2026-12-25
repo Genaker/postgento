@@ -2,10 +2,11 @@
 
 | What | Where | Runs |
 |---|---|---|
-| Magento's own integration tests, about 14,000, on Postgres | [`postgres-integration-tests.yml`](../.github/workflows/postgres-integration-tests.yml), 18 parts at once | Every push and pull request |
+| Magento's own integration tests that concern the database, about 8,800, on Postgres | [`postgres-integration-tests.yml`](../.github/workflows/postgres-integration-tests.yml), 18 parts at once | Every push and pull request |
 | Integration tests of the adapter and of the search module | The same workflow, parts `adapter` and `search` | The same |
 | Installation on Postgres, `setup:db:status`, a guest order, compilation, unit tests of both modules | [`postgres-adapter.yml`](../.github/workflows/postgres-adapter.yml) | The same |
 | The same integration tests on MySQL, to compare; MySQL itself is not supported | The first workflow, Run workflow, database `mysql` | By hand |
+| All of Magento's integration tests, about 14,000 | The first workflow, Run workflow, `all` | By hand, after an [update](UPDATING.md) from Mage-OS |
 | Speed on MySQL and Postgres | [`performance.yml`](../.github/workflows/performance.yml), see [Performance](PERFORMANCE.md) | By hand, and when the modules change |
 
 ## Reading the result
@@ -14,6 +15,9 @@ The job **Summary** lists the failed tests. Some tests of Magento cannot pass on
 the text of a query with MySQL's quotes, and some fail on every database. They are in
 [`known-failures.txt`](../.github/postgres/known-failures.txt) with the reason, and the run stays green with them. Any
 other failure makes it red.
+
+A failed test runs once more without the tests before it. If it passes then, only its neighbours were in the way: the
+summary mentions it, and the run stays green.
 
 If a test fails on Postgres, run the workflow with the database `mysql` first. If it fails there too, the reason is not
 Postgres.
@@ -48,6 +52,12 @@ The adapter's tests take seconds, so start with them:
     cd dev/tests/integration
     ../../../vendor/bin/phpunit ../../../vendor/genaker/postgento-compatibility/Test/Integration/DB
     ../../../vendor/bin/phpunit testsuite/Magento/Catalog
+
+## Which tests are left out
+
+PostGento changes the database and nothing else, so tests of the layout, static files, Content Security Policy, delivery
+services and similar parts do not run after a push. The list is in
+[`without-database.txt`](../.github/postgres/without-database.txt). If you change one of these parts, take its line out.
 
 ## Why 18 parts
 

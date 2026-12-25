@@ -3,15 +3,35 @@
  * Prepare the integration tests to run on Postgres, or on MySQL with DATABASE=mysql:
  *   php prepare-integration.php <magento root> <part> <parts>   one part of Magento's own tests
  *   php prepare-integration.php <magento root> modules <engine> the tests of the Postgres modules
+ *   php prepare-integration.php <magento root> failed <report>  the tests that failed in a JUnit report, to run them again
+ *                                                               without the others. Exits with 1 if there are none
+ * Tests in without-database.txt are left out, unless ALL_TESTS=true.
  */
 declare(strict_types=1);
 
 [, $root, $part, $option] = $argv + [3 => ''];
 chdir($root . '/dev/tests/integration');
 
+$readList = fn (string $name): array => array_filter(
+    file(__DIR__ . '/' . $name, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES),
+    fn (string $line): bool => $line[0] !== '#'
+);
 $suite = '';
 $engine = 'opensearch';
-if ($part === 'modules') {
+if ($part === 'failed') {
+    $report = simplexml_load_file($option, SimpleXMLElement::class, LIBXML_PARSEHUGE);
+    $known = $readList('known-failures.txt');
+    $files = [];
+    foreach ($report->xpath('//testcase[error or failure]') as $case) {
+        $test = $case['class'] . '::' . $case['name'];
+        if (!array_filter($known, fn (string $prefix): bool => str_starts_with($test, $prefix))) {
+            $files[(string)$case['file']] = true;
+        }
+    }
+    foreach (array_keys($files) as $file) {
+        $suite .= '<file>' . $file . '</file>';
+    }
+} elseif ($part === 'modules') {
     $engine = $option;
     $directories = $engine === 'postgres'
         ? ['postgento-search/Test/Integration']
@@ -21,6 +41,10 @@ if ($part === 'modules') {
     }
 } else {
     $files = [];
+    $without = getenv('ALL_TESTS') === 'true' ? [] : array_map(
+        fn (string $path): string => 'testsuite/Magento/' . $path . (str_ends_with($path, '.php') ? '' : '/'),
+        $readList('without-database.txt')
+    );
     foreach (['testsuite', ...glob('../../../app/code/Magento/*/Test/Integration', GLOB_ONLYDIR)] as $directory) {
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)
@@ -34,6 +58,7 @@ if ($part === 'modules') {
                     'testsuite/Magento/IntegrationTest.php',
                     'testsuite/Magento/MemoryUsageTest.php',
                 ], true)
+                && !array_filter($without, fn (string $path): bool => str_starts_with($file->getPathname(), $path))
             ) {
                 $files[] = $file->getPathname();
             }
@@ -66,6 +91,10 @@ $xml = preg_replace_callback(
     $xml
 );
 file_put_contents('phpunit-postgres.xml', $xml);
+if ($part === 'failed') {
+    echo substr_count($suite, '<file>') . " files with failed tests\n";
+    exit($suite === '' ? 1 : 0);
+}
 
 $mysql = getenv('DATABASE') === 'mysql';
 $config = [

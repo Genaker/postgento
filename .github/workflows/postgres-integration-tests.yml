@@ -12,6 +12,10 @@ on:
         type: choice
         options: [postgres, mysql]
         default: postgres
+      all:
+        description: Also run the tests that have nothing to do with the database
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       package:
@@ -34,6 +38,7 @@ jobs:
     timeout-minutes: 90
     env:
       DATABASE: ${{ inputs.database || 'postgres' }}
+      ALL_TESTS: ${{ inputs.all || false }}
     strategy:
       fail-fast: false
       matrix:
@@ -144,14 +149,19 @@ jobs:
         working-directory: dev/tests/integration
         run: |
           # The summary decides whether the run passed: it knows the tests that fail for a known reason
-          ../../../vendor/bin/phpunit -c phpunit-postgres.xml --log-junit="$RUNNER_TEMP/junit-${{ matrix.part }}.xml" || true
-          test -s "$RUNNER_TEMP/junit-${{ matrix.part }}.xml"
+          report="$RUNNER_TEMP/junit-${{ matrix.part }}"
+          ../../../vendor/bin/phpunit -c phpunit-postgres.xml --log-junit="$report.xml" || true
+          test -s "$report.xml"
+          # Some tests of Magento fail only because of what the tests before them left
+          if php ../../../.github/postgres/prepare-integration.php "$GITHUB_WORKSPACE" failed "$report.xml"; then
+            ../../../vendor/bin/phpunit -c phpunit-postgres.xml --log-junit="$report-again.xml" || true
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: junit-${{ matrix.part }}
-          path: ${{ runner.temp }}/junit-${{ matrix.part }}.xml
+          path: ${{ runner.temp }}/junit-${{ matrix.part }}*.xml
           if-no-files-found: ignore
 
   summary:
