@@ -1,7 +1,8 @@
 <?php
 
 /**
- * The category and products of the browser tests: three simple products and a configurable one with two colors.
+ * The data of the browser tests: a category with three simple products and a configurable one with two colors,
+ * two customers and an order of each.
  * Run it in the root of a shop that is only for tests: php dev/tests/browser/shop-data.php
  */
 
@@ -19,10 +20,17 @@ use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\ConfigurableProduct\Helper\Product\Options\Factory as ConfigurableOptions;
 use Magento\Eav\Api\Data\AttributeOptionInterfaceFactory;
+use Magento\Customer\Api\CustomerRepositoryInterface;
+use Magento\Customer\Api\Data\CustomerInterfaceFactory;
 use Magento\Framework\App\Bootstrap;
+use Magento\Framework\App\Config\Storage\WriterInterface;
 use Magento\Framework\App\State;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Indexer\IndexerRegistry;
 use Magento\Indexer\Model\Indexer\CollectionFactory as IndexerCollectionFactory;
+use Magento\Quote\Api\CartManagementInterface;
+use Magento\Quote\Api\CartRepositoryInterface;
+use Magento\Quote\Api\Data\CartInterfaceFactory;
 
 require getcwd() . '/app/bootstrap.php';
 
@@ -31,10 +39,10 @@ $om->get(State::class)->setAreaCode('adminhtml');
 $products = $om->get(ProductRepositoryInterface::class);
 try {
     $products->get('wool-sweater');
-    echo "The products are already there\n";
+    echo "The data is already there\n";
     exit(0);
 } catch (NoSuchEntityException) {
-    echo "Creating the products\n";
+    echo "Creating the products, customers and orders\n";
 }
 
 $attributes = $om->get(ProductAttributeRepositoryInterface::class);
@@ -111,5 +119,42 @@ $products->save($sweater);
 foreach ($om->get(IndexerCollectionFactory::class)->create()->getItems() as $indexer) {
     $indexer->reindexAll();
 }
+
+$carts = $om->get(CartRepositoryInterface::class);
+$people = [
+    ['Grace', 'Hopper', 'grace.hopper@example.com', 'cotton-shirt', 1],
+    ['Alan', 'Turing', 'alan.turing@example.com', 'silk-scarf', 3],
+];
+foreach ($people as [$firstName, $lastName, $email, $sku, $qty]) {
+    $customer = $om->get(CustomerInterfaceFactory::class)->create();
+    $customer->setFirstname($firstName)->setLastname($lastName)->setEmail($email)->setWebsiteId(1)->setStoreId(1);
+    $customer = $om->get(CustomerRepositoryInterface::class)->save($customer);
+
+    $cart = $om->get(CartInterfaceFactory::class)->create();
+    $cart->setStoreId(1)->assignCustomer($customer);
+    $cart->addProduct($products->get($sku, false, 1), $qty);
+    $address = [
+        'firstname' => $firstName,
+        'lastname' => $lastName,
+        'street' => '1 Congress Avenue',
+        'city' => 'Austin',
+        'region_id' => 57,
+        'postcode' => '78701',
+        'country_id' => 'US',
+        'telephone' => '5555555555',
+    ];
+    $cart->getBillingAddress()->addData($address);
+    $cart->getShippingAddress()->addData($address)->setCollectShippingRates(true)->setShippingMethod('flatrate_flatrate');
+    $cart->getPayment()->setMethod('checkmo');
+    $carts->save($cart->collectTotals());
+    $om->get(CartManagementInterface::class)->placeOrder($cart->getId());
+}
+// Cron does this in a real shop
+$om->get(IndexerRegistry::class)->get('customer_grid')->reindexAll();
+
+$config = $om->get(WriterInterface::class);
+// Pages of the admin can be opened by their address, and no question about usage data covers them
+$config->save('admin/security/use_form_key', '0');
+$config->save('admin/usage/enabled', '0');
 $om->get(\Magento\Framework\App\Cache\Manager::class)->flush(['config', 'eav', 'block_html', 'full_page']);
 echo "Done\n";

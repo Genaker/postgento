@@ -77,9 +77,9 @@ jobs:
       - name: The compiled shop starts
         run: bin/magento setup:db:status && php vendor/genaker/postgento-compatibility/Test/Smoke/storefront.php
 
-      - name: Prepare the storefront for the browser
+      - name: Prepare the shop for the browser
         run: |
-          bin/magento setup:static-content:deploy -f en_US --area frontend --theme Magento/luma
+          bin/magento setup:static-content:deploy -f en_US --theme Magento/luma --theme Magento/backend
           php dev/tests/browser/shop-data.php
 
       # The runner has Chrome

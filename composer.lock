@@ -1654,16 +1654,16 @@
         },
         {
             "name": "genaker/postgento-compatibility",
-            "version": "v0.1.4",
+            "version": "v0.1.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Genaker/postgento-compatibility",
-                "reference": "0ccbe4153620f115680fab99e320ab4cf1fc7a37"
+                "reference": "4db695452104e10f15d122c21d67d0ae03af75ac"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Genaker/postgento-compatibility/zipball/0ccbe4153620f115680fab99e320ab4cf1fc7a37",
-                "reference": "0ccbe4153620f115680fab99e320ab4cf1fc7a37",
+                "url": "https://api.github.com/repos/Genaker/postgento-compatibility/zipball/4db695452104e10f15d122c21d67d0ae03af75ac",
+                "reference": "4db695452104e10f15d122c21d67d0ae03af75ac",
                 "shasum": ""
             },
             "require": {
@@ -1687,7 +1687,7 @@
                 "Apache-2.0"
             ],
             "description": "PostgreSQL adapter for PostGento, Magento on PostgreSQL",
-            "time": "2026-12-25T21:21:19+00:00"
+            "time": "2026-12-25T23:53:44+00:00"
         },
         {
             "name": "genaker/postgento-search",

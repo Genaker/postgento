@@ -13,13 +13,27 @@ export default defineConfig({
   use: {
     baseURL: url,
     channel: 'chrome',
+    actionTimeout: 20_000,
     trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
+  projects: [
+    { name: 'storefront', testDir: 'tests/storefront' },
+    { name: 'login', testDir: 'tests/admin', testMatch: 'login.setup.js' },
+    {
+      name: 'admin',
+      testDir: 'tests/admin',
+      dependencies: ['login'],
+      timeout: 120_000,
+      use: { storageState: '.auth/admin.json', viewport: { width: 1440, height: 900 } },
+    },
+  ],
   webServer: process.env.SHOP_URL ? undefined : {
     command: 'php -S 127.0.0.1:8082 -t pub phpserver/router.php',
     cwd: '../../..',
     url,
     timeout: 120_000,
+    stderr: 'ignore',
     env: { PHP_CLI_SERVER_WORKERS: '6' },
   },
 });

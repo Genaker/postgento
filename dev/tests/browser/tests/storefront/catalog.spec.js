@@ -1,4 +1,4 @@
-import { test, expect, open, ready } from './shop.js';
+import { test, expect, open, ready } from '../shop.js';
 
 const names = (page) => page.locator('.products-grid .product-item-link');
 

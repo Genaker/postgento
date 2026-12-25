@@ -68,19 +68,27 @@ line. The parts are made equally long with the times in [`test-times.txt`](../.g
 
 ## Browser tests
 
-[`dev/tests/browser`](../dev/tests/browser) opens the storefront in Chrome with [Playwright](https://playwright.dev/). The
-tests cover what every shop needs: a category with products and prices, sorting, filters by color and price, the search,
-a guest who puts a simple and a configurable product in the cart, and a guest who places an order. They fail on an error
-of JavaScript too.
+[`dev/tests/browser`](../dev/tests/browser) opens the shop in Chrome with [Playwright](https://playwright.dev/). The
+tests check that the main pages work, not every feature:
 
-They need Node 20, Chrome, and a test shop with the base URL `http://127.0.0.1:8082/` and web server rewrites
-(`--use-rewrites=1`). In the root of the shop:
+- **Storefront:** a category with products and prices, sorting, filters by color and price, the search.
+- **Cart and checkout, as a guest:** a simple and a configurable product, a changed quantity, a removed product, an order
+  with one and with several products, and a checkout without an address.
+- **Admin:** the login; search, filters and sorting in the lists of orders, products and customers; an order that is
+  invoiced and shipped; a product that is created, changed and deleted; and every other main page opens.
 
-    bin/magento setup:static-content:deploy -f en_US --area frontend --theme Magento/luma
+A test also fails when a page has a JavaScript error or the server answers with an error.
+
+They need Node 20, Chrome, and a test shop with the base URL `http://127.0.0.1:8082/`, web server rewrites
+(`--use-rewrites=1`), `admin` as the address of the admin (`--backend-frontname=admin`) and the administrator `admin`
+with the password `Test12345x`, or another one in `ADMIN_USER` and `ADMIN_PASSWORD`. In the root of the shop:
+
+    bin/magento setup:static-content:deploy -f en_US --theme Magento/luma --theme Magento/backend
     php dev/tests/browser/shop-data.php
     cd dev/tests/browser && npm ci && npm test
 
-`shop-data.php` creates a category and four products. `npm test -- --ui` shows every step in a window. On GitHub, the
+`shop-data.php` creates a category, four products, two customers and their orders, and turns off the secret keys in the
+addresses of the admin, so use it only in a test shop. `npm test -- --ui` shows every step in a window. On GitHub, the
 report of a failed run is in its artifact `browser-tests`; open a `trace.zip` from it with `npx playwright show-trace`.
 
 ## Changing a module
