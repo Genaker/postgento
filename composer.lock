@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "45e1daa858c4142f5a7337cb69e786c9",
+    "content-hash": "0267461f063caa75df539d7ebf25c206",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -1691,16 +1691,16 @@
         },
         {
             "name": "genaker/postgento-search",
-            "version": "v0.1.2",
+            "version": "v0.1.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Genaker/postgento-search",
-                "reference": "c082ba46af5a0b0041e8471488e3e03343d1e8bb"
+                "reference": "74a7ef359edb5b4752eb4932b2104eeb254d6b60"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Genaker/postgento-search/zipball/c082ba46af5a0b0041e8471488e3e03343d1e8bb",
-                "reference": "c082ba46af5a0b0041e8471488e3e03343d1e8bb",
+                "url": "https://api.github.com/repos/Genaker/postgento-search/zipball/74a7ef359edb5b4752eb4932b2104eeb254d6b60",
+                "reference": "74a7ef359edb5b4752eb4932b2104eeb254d6b60",
                 "shasum": ""
             },
             "require": {
@@ -1730,7 +1730,7 @@
                 "Apache-2.0"
             ],
             "description": "Catalog search and vectors in PostgreSQL for PostGento",
-            "time": "2026-12-25T20:23:27+00:00"
+            "time": "2026-12-25T20:29:00+00:00"
         },
         {
             "name": "guzzlehttp/guzzle",
