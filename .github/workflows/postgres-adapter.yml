@@ -59,7 +59,7 @@ jobs:
         run: >
           bin/magento setup:install --no-interaction
           --db-host=127.0.0.1:5432 --db-name=magento --db-user=magento --db-password=magento
-          --base-url=http://localhost/ --backend-frontname=admin
+          --base-url=http://127.0.0.1:8082/ --use-rewrites=1 --backend-frontname=admin
           --admin-user=admin --admin-password=Test12345x --admin-email=admin@example.com
           --admin-firstname=Admin --admin-lastname=User
           --search-engine=opensearch --opensearch-host=127.0.0.1 --opensearch-port=9200
@@ -70,15 +70,34 @@ jobs:
       - name: Storefront smoke test
         run: php vendor/genaker/postgento-compatibility/Test/Smoke/storefront.php
 
-      - name: Fail on any query Postgres rejected
-        run: |
-          if [ -f var/log/sqltopostgres.log ] && grep -i 'ERROR' var/log/sqltopostgres.log; then
-            exit 1
-          fi
-
       - name: Compile dependency injection
         run: bin/magento setup:di:compile
 
       # The compiler can succeed and leave configuration that PHP cannot load
       - name: The compiled shop starts
         run: bin/magento setup:db:status && php vendor/genaker/postgento-compatibility/Test/Smoke/storefront.php
+
+      - name: Prepare the storefront for the browser
+        run: |
+          bin/magento setup:static-content:deploy -f en_US --area frontend --theme Magento/luma
+          php dev/tests/browser/shop-data.php
+
+      # The runner has Chrome
+      - name: Browser tests
+        working-directory: dev/tests/browser
+        run: npm ci --no-fund --no-audit && npm test
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-tests
+          path: |
+            dev/tests/browser/playwright-report
+            dev/tests/browser/test-results
+          if-no-files-found: ignore
+
+      - name: Fail on any query Postgres rejected
+        run: |
+          if [ -f var/log/sqltopostgres.log ] && grep -i 'ERROR' var/log/sqltopostgres.log; then
+            exit 1
+          fi

@@ -4,7 +4,7 @@
 |---|---|---|
 | Magento's own integration tests that concern the database, about 8,800, on Postgres | [`postgres-integration-tests.yml`](../.github/workflows/postgres-integration-tests.yml), 18 parts at once | Every push and pull request |
 | Integration tests of the adapter and of the search module | The same workflow, parts `adapter` and `search` | The same |
-| Installation on Postgres, `setup:db:status`, a guest order, compilation, unit tests of both modules | [`postgres-adapter.yml`](../.github/workflows/postgres-adapter.yml) | The same |
+| Installation on Postgres, `setup:db:status`, a guest order, compilation, unit tests of both modules, browser tests | [`postgres-adapter.yml`](../.github/workflows/postgres-adapter.yml) | The same |
 | The same integration tests on MySQL, to compare; MySQL itself is not supported | The first workflow, Run workflow, database `mysql` | By hand |
 | All of Magento's integration tests, about 14,000 | The first workflow, Run workflow, `all` | By hand, after an [update](UPDATING.md) from Mage-OS |
 | Speed on MySQL and Postgres | [`performance.yml`](../.github/workflows/performance.yml), see [Performance](PERFORMANCE.md) | By hand, and when the modules change |
@@ -63,6 +63,22 @@ services and similar parts do not run after a push. The list is in
 
 GitHub runs 20 jobs at once for free: 18 parts of Magento, the adapter and the search module. More parts would wait in
 line. The parts are made equally long with the times in [`test-times.txt`](../.github/postgres/test-times.txt).
+
+## Browser tests
+
+[`dev/tests/browser`](../dev/tests/browser) opens the storefront in Chrome with [Playwright](https://playwright.dev/). The
+tests cover what every shop needs: a category with products and prices, sorting, filters by color and price, the search,
+and a guest who puts a simple and a configurable product in the cart. They fail on an error of JavaScript too.
+
+They need Node 20, Chrome, and a test shop with the base URL `http://127.0.0.1:8082/` and web server rewrites
+(`--use-rewrites=1`). In the root of the shop:
+
+    bin/magento setup:static-content:deploy -f en_US --area frontend --theme Magento/luma
+    php dev/tests/browser/shop-data.php
+    cd dev/tests/browser && npm ci && npm test
+
+`shop-data.php` creates a category and four products. `npm test -- --ui` shows every step in a window. On GitHub, the
+report of a failed run is in its artifact `browser-tests`; open a `trace.zip` from it with `npx playwright show-trace`.
 
 ## Changing a module
 

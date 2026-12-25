@@ -64,7 +64,7 @@ vendor/bin/phpcs --standard=Magento2 --severity=5 --warning-severity=8 --error-s
 bin/magento module:enable --all && bin/magento setup:di:compile
 ```
 
-- Run only the touched modules' suites. CI runs all integration tests on PostgreSQL, the unit tests, an installation and DI compile. Nothing runs phpmd, PHPStan, MFTF, API-functional or JS tests.
+- Run only the touched modules' suites. CI runs all integration tests on PostgreSQL, the unit tests, an installation and DI compile. A storefront change is checked in Chrome by the Playwright tests in `dev/tests/browser`. Nothing runs phpmd, PHPStan, MFTF, API-functional or JS tests.
 - Integration runs reinstall Magento each time (`TESTS_CLEANUP=enabled`). To iterate, copy `phpunit.xml.dist` to gitignored `phpunit.xml` and disable it. Ignore the `TestModule*` copies the bootstrap puts in `app/code/Magento/`.
 - The installer suite and `Magento\Test\Integrity\ComposerTest` already fail on `main`; compare before blaming your change.
 
