@@ -1,4 +1,4 @@
-# Tests of Magento that have nothing to do with the database, in dev/tests/integration/testsuite/Magento. They do not run
+# Tests of Magento that have nothing to do with our database, in dev/tests/integration/testsuite/Magento. They do not run
 # after a push: PostGento changes nothing there. "Run workflow" with "all" runs them too.
 
 # Content Security Policy, static files, layout and themes
@@ -66,3 +66,6 @@ SwaggerWebapi
 TestModuleOverrideConfig
 TestModuleSample
 Version
+
+# Opens a connection of MySQL itself, so on Postgres it only waits for five minutes and fails
+Framework/Model/ResourceModel/Db/ProfilerTest.php
