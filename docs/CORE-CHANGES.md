@@ -11,7 +11,7 @@ Each change is offered to Mage-OS. Once it is merged there and comes back with a
 | Only grouped columns and aggregates in the selects of the category, price and attribute indexers | 4 | [#669](https://github.com/mage-os/mageos-magento2/pull/669) |
 | New methods for SQL that had none (`SqlDialectInterface`), and a module can provide the database connection (`ConnectionAdapterRegistrar`), also during setup | 23 | [#679](https://github.com/mage-os/mageos-magento2/pull/679) |
 | Bug: only the first media asset lost its links; canceled orders were recognised by the label of their status | 2 | [#681](https://github.com/mage-os/mageos-magento2/pull/681) |
-| Values and queries that only work because MySQL is lenient | 5 | in preparation |
+| Values and queries that only work because MySQL is lenient | 5 | [#682](https://github.com/mage-os/mageos-magento2/pull/682) |
 | Bug: the shop did not start after `setup:di:compile` | 2 | [#644](https://github.com/mage-os/mageos-magento2/pull/644), by David Lambauer |
 
 `~0` in the price and position SQL ([#670](https://github.com/mage-os/mageos-magento2/pull/670)) is translated by the
