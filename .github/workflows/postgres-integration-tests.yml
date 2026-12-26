@@ -105,7 +105,7 @@ jobs:
         with:
           php-version: "8.4"
           extensions: pdo_pgsql, pdo_mysql, intl, gd, soap, xsl, zip, bcmath, sockets, sodium, ftp
-          ini-values: memory_limit=-1
+          ini-values: memory_limit=-1, sendmail_path=${{ github.workspace }}/.github/postgres/sendmail.sh -t
           tools: composer:v2
           coverage: none
 
@@ -170,7 +170,9 @@ jobs:
 
       - name: Serve the shop that the API tests install
         if: env.TESTS == 'api'
-        run: PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8082 -t pub phpserver/router.php > /dev/null 2>&1 &
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 nohup php -d "auto_prepend_file=$PWD/.github/postgres/developer-mode.php" \
+            -S 127.0.0.1:8082 -t pub phpserver/router.php > /dev/null 2>&1 &
 
       - name: Run the tests
         working-directory: dev/tests/${{ env.TESTS == 'api' && 'api-functional' || 'integration' }}

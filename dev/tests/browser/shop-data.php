@@ -120,6 +120,10 @@ foreach ($om->get(IndexerCollectionFactory::class)->create()->getItems() as $ind
     $indexer->reindexAll();
 }
 
+// The stock of the products was read before the reindex and is kept in memory: start again, as the next request does
+$om = Bootstrap::create(BP, $_SERVER)->getObjectManager();
+$om->get(State::class)->setAreaCode('adminhtml');
+$products = $om->get(ProductRepositoryInterface::class);
 $carts = $om->get(CartRepositoryInterface::class);
 $people = [
     ['Grace', 'Hopper', 'grace.hopper@example.com', 'cotton-shirt', 1],

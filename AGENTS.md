@@ -24,6 +24,8 @@ Instructions for agents working on PostGento (`Genaker/postgento`), a fork of Ma
 - Core itself is edited only for a bug of Magento, or where nothing can be connected from outside. Such a change must be good
   for shops on MySQL too, names no class of our modules, and goes to Mage-OS as its own pull request, without PostGento in it.
 - Every changed core file and its pull request are listed in `docs/CORE-CHANGES.md`.
+- Magento decides what is equal, not the database: compare codes, names and SKUs in PHP by one rule and send an exact
+  value. Never rely on the collation to ignore letter case, accents or spaces. See `docs/CORE-CHANGES.md`.
 
 ## Skills
 

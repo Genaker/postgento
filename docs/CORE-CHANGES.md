@@ -13,7 +13,26 @@ Each change is offered to Mage-OS. Once it is merged there and comes back with a
 | Bug: only the first media asset lost its links; canceled orders were recognised by the label of their status | 2 | [#681](https://github.com/mage-os/mageos-magento2/pull/681) |
 | Values and queries that only work because MySQL is lenient | 5 | [#682](https://github.com/mage-os/mageos-magento2/pull/682) |
 | Bug in the test framework: a process forked by a test deleted the modules of the other tests | 1 | [#683](https://github.com/mage-os/mageos-magento2/pull/683) |
+| Bug: `updateCartItems` answered "Internal server error" in place of the reason | 1 | [#684](https://github.com/mage-os/mageos-magento2/pull/684) |
+| The customer group of a tier price is compared in PHP, not by the collation of the database | 2 | [#685](https://github.com/mage-os/mageos-magento2/pull/685) |
 | Bug: the shop did not start after `setup:di:compile` | 2 | [#644](https://github.com/mage-os/mageos-magento2/pull/644), by David Lambauer |
+
+## Magento decides what is equal
+
+MySQL treats `General` and `general` as one value, and with most collations also `cafe` and `café`, or `cafe` and
+`cafe ` with a space at the end. Which of these are equal changes with the collation, so code that leaves the question
+to the database gives different answers on different installations, and on PostgreSQL.
+
+The rule for core and for our modules: the code decides what is equal, by one rule in one place, and the database gets
+an exact value.
+
+- To find a code, a name or a SKU in any letter case, read the stored values and compare in PHP with `mb_strtolower()`,
+  or send the stored spelling. Do not rely on `WHERE code = ?` to ignore case.
+- A value that is equal only by accents or spaces is a different value: refuse it, do not store it under another row.
+- The same rule in every place that compares the same field: the save, the validator and the grid.
+
+A place in core that breaks this rule is fixed in core and sent to Mage-OS, as [#685](https://github.com/mage-os/mageos-magento2/pull/685).
+The adapter keeps such columns case-insensitive (`CaseInsensitiveColumns`) only until core no longer needs it.
 
 `~0` in the price and position SQL ([#670](https://github.com/mage-os/mageos-magento2/pull/670)) is translated by the
 adapter here, so these files are not changed.

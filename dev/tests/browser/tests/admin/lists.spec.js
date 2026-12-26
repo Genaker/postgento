@@ -79,12 +79,16 @@ test('an order from the shop is invoiced and shipped', async ({ page }) => {
 
   await ready(page);
   await page.locator('#order_invoice').click();
+  await expect(page.locator('.page-title')).toHaveText('New Invoice');
+  await ready(page);
   await page.getByRole('button', { name: 'Submit Invoice' }).click();
   await expect(page.locator('.message-success')).toContainText('The invoice has been created.');
   await expect(page.locator('#order_status')).toHaveText('Processing');
 
   await ready(page);
   await page.locator('#order_ship').click();
+  await expect(page.locator('.page-title')).toHaveText('New Shipment');
+  await ready(page);
   await page.getByRole('button', { name: 'Submit Shipment' }).click();
   await expect(page.locator('.message-success')).toContainText('The shipment has been created.');
   await expect(page.locator('#order_status')).toHaveText('Complete');

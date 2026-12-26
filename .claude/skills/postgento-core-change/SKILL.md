@@ -34,6 +34,11 @@ Only if one of these is true:
 - The SQL is in the middle of a long, private or static method, and a plugin or a preference would have to copy the method.
 - The place where a module could connect is missing. Then add only that place, not the behaviour.
 
+A common case: a query finds a code or a name only because the collation of MySQL ignores letter case, accents or
+spaces at the end. That is a bug of Magento. Fix it in core so that the code decides what is equal and the database
+gets an exact value: read the stored values, compare with `mb_strtolower()`, use the same rule in the validator, the
+save and the grid. Example: `TierPriceFactory` and `TierPriceValidator`.
+
 Keep it to the lines that matter: no reformatting, no renaming, no `if` on the name of the database, and no class of
 `Morozov\` or `Genaker\` in a file of Mage-OS.
 

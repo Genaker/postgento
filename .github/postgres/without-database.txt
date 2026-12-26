@@ -69,3 +69,12 @@ Version
 
 # Opens a connection of MySQL itself, so on Postgres it only waits for five minutes and fails
 Framework/Model/ResourceModel/Db/ProfilerTest.php
+
+# Tests of the API that need Varnish in front of the shop
+GraphQl/Directory/CountriesCacheTest.php
+GraphQl/Directory/CountryCacheTest.php
+GraphQl/Directory/CurrencyCacheTest.php
+GraphQl/Eav/CustomAttributesMetadataCacheTest.php
+GraphQl/PageCache
+GraphQl/Store/AvailableStoresCacheTest.php
+GraphQl/Store/StoreConfigCacheTest.php
