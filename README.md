@@ -51,7 +51,7 @@ results and how to repeat them: [Performance](docs/PERFORMANCE.md).
   [NodeJento](https://github.com/Genaker/nodejento) and [RustGento](https://github.com/Genaker/RustGento) read and write
   the same database.
 - **[Skills for agents](#skills-for-ai-agents)** install a shop, move it from MySQL, repair extensions and find slow queries.
-- **About 9,000 integration tests** run on PostgreSQL after every change and tell an agent if it broke something.
+- **About 8,500 integration tests** run on PostgreSQL after every change and tell an agent if it broke something.
 
 ## Versions
 
