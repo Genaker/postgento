@@ -15,6 +15,7 @@ Each change is offered to Mage-OS. Once it is merged there and comes back with a
 | Bug in the test framework: a process forked by a test deleted the modules of the other tests | 1 | [#683](https://github.com/mage-os/mageos-magento2/pull/683) |
 | Bug: `updateCartItems` answered "Internal server error" in place of the reason | 1 | [#684](https://github.com/mage-os/mageos-magento2/pull/684) |
 | The customer group of a tier price is compared in PHP, not by the collation of the database | 2 | [#685](https://github.com/mage-os/mageos-magento2/pull/685) |
+| A test fixture stored the label of an order status in place of its code | 1 | [#686](https://github.com/mage-os/mageos-magento2/pull/686) |
 | Bug: the shop did not start after `setup:di:compile` | 2 | [#644](https://github.com/mage-os/mageos-magento2/pull/644), by David Lambauer |
 
 ## Magento decides what is equal
