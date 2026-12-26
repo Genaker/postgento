@@ -45,10 +45,10 @@ How to switch it on: [postgento-search](https://github.com/Genaker/postgento-sea
 ### Attribute (EAV) queries
 
 Magento keeps every value of a product in a row of its own, so a list with filters joins the same tables many times. PostgreSQL
-runs most of these queries faster, and the optional [flat index](https://github.com/Genaker/postgento-flat-index)
+runs most of these queries faster, and the optional [JSON index](https://github.com/Genaker/postgento-flat-index)
 replaces the joins with one JSON document per product. One page of the admin's product list:
 
-| | MySQL 8.4 | MariaDB 11.4 | PostGento | PostGento with the flat index |
+| | MySQL 8.4 | MariaDB 11.4 | PostGento | PostGento with the JSON index |
 |---|---|---|---|---|
 | Exact URL key | 391 ms | 705 ms | 44 ms | **2 ms** |
 | Part of the name | 458 ms | 353 ms | 86 ms | **7 ms** |
@@ -80,7 +80,7 @@ is supported; 2.4.8 and older are not.
 |---|---|
 | The PostgreSQL adapter: translates Magento's MySQL queries and schema | [postgento-compatibility](https://github.com/Genaker/postgento-compatibility) |
 | Catalog search and vectors in PostgreSQL, optional; OpenSearch works too | [postgento-search](https://github.com/Genaker/postgento-search) |
-| Flat index: product lists read from one JSON document per product, optional | [postgento-flat-index](https://github.com/Genaker/postgento-flat-index) |
+| JSON index: product lists read from one JSON document per product, optional | [postgento-flat-index](https://github.com/Genaker/postgento-flat-index) |
 | Changes to core classes, only where a module cannot do it. [All of them](docs/CORE-CHANGES.md) are offered to Mage-OS | this repository |
 
 Which extensions and SQL work is described in

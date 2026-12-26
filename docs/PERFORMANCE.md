@@ -43,13 +43,13 @@ persistent.
 
 ### Attribute (EAV) queries, 124,914 products and 1.9 million attribute values
 
-Measured on 26 December 2026, with MariaDB 11.4.13 added and set up like the other two. "Flat index" is Postgres with the
+Measured on 26 December 2026, with MariaDB 11.4.13 added and set up like the other two. "JSON index" is Postgres with the
 optional module [postgento-flat-index](https://github.com/Genaker/postgento-flat-index). The time is that of a whole
 Magento product collection: counting the products, reading one page and loading its values, PHP included. Each number is the
 median of six calls with different values in the filters, the mean of two rounds. All four returned the same products in the
 same order.
 
-| Admin, 20 products on a page | MySQL | MariaDB | Postgres | Flat index |
+| Admin, 20 products on a page | MySQL | MariaDB | Postgres | JSON index |
 |---|---|---|---|---|
 | Exact URL key | 391 ms | 705 ms | 44 ms | 2 ms |
 | Part of the name | 458 ms | 353 ms | 86 ms | 7 ms |
@@ -60,7 +60,7 @@ same order.
 
 A store view needs two joins for an attribute, its own value and the default one:
 
-| Store view, 24 products on a page | MySQL | MariaDB | Postgres | Flat index |
+| Store view, 24 products on a page | MySQL | MariaDB | Postgres | JSON index |
 |---|---|---|---|---|
 | Part of the name | 1,443 ms | 551 ms | 80 ms | 78 ms |
 | All products, sorted by name | 2,203 ms | 2,044 ms | 1,109 ms | 931 ms |
@@ -69,8 +69,8 @@ A store view needs two joins for an attribute, its own value and the default one
 | Eight attributes, sorted by price | 296 ms | 162 ms | 254 ms | 45 ms |
 | Values of 200 products, attributes of a catalog page | 23 ms | 20 ms | 22 ms | 5 ms |
 
-MariaDB is faster than Postgres without the flat index where a filter joins many attributes and leaves few products.
-The flat index does not help a store view that sorts the whole catalog.
+MariaDB is faster than Postgres without the JSON index where a filter joins many attributes and leaves few products.
+The JSON index does not help a store view that sorts the whole catalog.
 
 ### Orders and customers, 300,000 orders and 200,000 customers
 
