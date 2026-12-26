@@ -19,3 +19,24 @@ Then:
 3. Open a pull request. The integration tests on Postgres run by themselves.
 
 New SQL in core is what usually breaks. A query that Postgres refuses is written to `var/log/sqltopostgres.log`.
+
+## In a shop, after its code has changed
+
+After an update, and after a module is added, updated or removed, always in this order:
+
+    bin/magento maintenance:enable
+    bin/magento cache:flush
+    rm -rf generated/code generated/metadata
+    bin/magento setup:upgrade
+    bin/magento setup:di:compile
+    bin/magento cache:flush
+    bin/magento maintenance:disable
+    bin/magento indexer:reindex
+
+Leave nothing out to save time. The cache and the generated classes keep names from the old code, and the next command then
+fails with `Class ... does not exist`. `setup:upgrade --keep-generated` is only for a shop whose classes were compiled from
+the same code elsewhere. In production mode run `bin/magento setup:static-content:deploy` too, before the maintenance mode
+ends, and restart PHP-FPM if OPcache does not look for changed files.
+
+Before the code of a module is removed, run `bin/magento module:disable` for it. Its settings and classes are in the cache
+until then.

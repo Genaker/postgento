@@ -83,3 +83,19 @@ table with `bin/magento setup:upgrade --dry-run=1 --keep-generated` (it writes `
   because PostgreSQL starts a process for each connection. `max_connections` must be above the number of PHP-FPM processes.
 - `bin/magento postgento:maintenance analyze` after a large import.
 - Cron: `bin/magento cron:install`. Its nightly job keeps the statistics of the database fresh.
+
+## 6. After the code changes
+
+An update, or a module added, updated or removed: always the whole order, also in a test shop.
+
+    bin/magento maintenance:enable
+    bin/magento cache:flush
+    rm -rf generated/code generated/metadata
+    bin/magento setup:upgrade
+    bin/magento setup:di:compile
+    bin/magento cache:flush
+    bin/magento maintenance:disable
+    bin/magento indexer:reindex
+
+An error `Class ... does not exist` after a change of modules means that a step was left out, most often the cleaning. Run
+`module:disable` before the code of a module is removed.
