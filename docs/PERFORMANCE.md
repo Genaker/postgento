@@ -63,6 +63,11 @@ persistent.
 | 100 batches of 1,000 stock rows | 4.3 s | 2.6 s |
 | The same from 8 processes at once | 10.2 s, about 2,200 deadlocks | 3.2 s, no deadlocks |
 
+**Put `product_websites` and `categories` into the file of an import that updates products.** Without these columns Magento
+loads every product completely, one by one, only to read its websites and categories. Changing the price of 1,500 products
+took 10.5 s from a file with `sku,price`, and 3.4 s with the two columns added, on 26 December 2026. This is how Magento's
+import works with any database; see [magento2#41834](https://github.com/magento/magento2/issues/41834).
+
 ### Where MySQL is faster
 
 | Scenario | MySQL | Postgres |
