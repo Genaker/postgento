@@ -89,8 +89,8 @@ table with `bin/magento setup:upgrade --dry-run=1 --keep-generated` (it writes `
 An update, or a module added, updated or removed: always the whole order, also in a test shop.
 
     bin/magento maintenance:enable
-    bin/magento cache:flush
     rm -rf generated/code generated/metadata
+    bin/magento cache:flush
     bin/magento setup:upgrade
     bin/magento setup:di:compile
     bin/magento cache:flush
