@@ -125,3 +125,48 @@ index that makes the search by a part of a text fast.
 
 Search in Postgres next to OpenSearch is measured in the
 [search module](https://github.com/Genaker/postgento-search#speed-next-to-opensearch).
+
+## A million orders
+
+The search box of the order grid asks for `LIKE '%text%'` in four columns (`increment_id`, `billing_name`,
+`shipping_name`, `customer_email`), once for the list and once for the count. Measured directly in the databases on a
+copy of `sales_order_grid` with 1,000,000 rows and Magento's indexes, on 26 December 2026. Times are medians of 7 runs,
+list and count together.
+
+| Search | MySQL 8.4 | PostgreSQL 18 |
+|---|---|---|
+| Part of an e-mail, 4 orders found | 2,846 ms | 12 ms |
+| Part of an e-mail, 63 orders found | 1,615 ms | 12 ms |
+| Part of a surname, 41,985 orders found | 1,294 ms | 95 ms |
+| 8 people at once, each another customer (time of one of them) | 4,710 ms | 28 ms |
+
+The list alone is quick on both when the text is common, because the newest 20 orders are found at once: 1 ms on MySQL
+and 2 ms on Postgres for the surname.
+
+## Attribute values of one category page
+
+The query that every product list runs after it has chosen its products. Median of 50 different pages, through Magento's
+product collection, 124,914 products.
+
+| Products on the page | MySQL 8.4 | PostgreSQL 18 | With the JSON index |
+|---|---|---|---|
+| 12 | 4.8 ms | 2.4 ms | 0.8 ms |
+| 36 | 5.8 ms | 3.7 ms | 1.0 ms |
+
+## Services next to Magento
+
+Small programs (less than 100 lines each) built on GoGento, RustGento, NodeJento and PyGento, and Magento's REST API,
+all on the same Postgres database. Average time of one request after another; the last column is requests a second with
+8 at once.
+
+| | 20 products | A customer | Orders of the customer | Product requests a second |
+|---|---|---|---|---|
+| Magento REST API | 232 ms | 83 ms | 95 ms | 18 |
+| GoGento | 6.0 ms | 0.5 ms | 0.6 ms | 620 |
+| RustGento | 5.1 ms | 0.6 ms | 0.7 ms | 707 |
+| NodeJento | 3.1 ms | 0.9 ms | 1.2 ms | 388 |
+| PyGento | 12.8 ms | 2.4 ms | 2.9 ms | 109 |
+
+This is not a comparison of equal work. Magento checks access rights and runs its plugins, the small programs do not.
+GoGento and RustGento also return prices, stock, images and categories; NodeJento and PyGento return the attributes only.
+Magento ran in production mode with OPcache on PHP's own web server with 8 workers. The customer has 3 orders.
