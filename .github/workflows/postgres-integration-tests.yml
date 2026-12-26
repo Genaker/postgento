@@ -135,8 +135,14 @@ jobs:
         env:
           PACKAGE: ${{ inputs.package }}
         run: |
-          rm -r "vendor/$PACKAGE"
-          mv module-under-test "vendor/$PACKAGE"
+          if [ "$PACKAGE" = genaker/postgento-flat-index ]; then
+            # Optional, so it is not among the packages of PostGento
+            mkdir -p app/code/Genaker
+            mv module-under-test app/code/Genaker/PgFlatIndex
+          else
+            rm -r "vendor/$PACKAGE"
+            mv module-under-test "vendor/$PACKAGE"
+          fi
 
       - name: Wait for the services
         env:
@@ -170,6 +176,7 @@ jobs:
           case "$PART" in
             adapter) php .github/postgres/prepare-integration.php . modules opensearch ;;
             search) php .github/postgres/prepare-integration.php . modules postgres ;;
+            flat-index) php .github/postgres/prepare-integration.php . modules flat-index ;;
             *) php .github/postgres/prepare-integration.php . "$PART" 18 ;;
           esac
 

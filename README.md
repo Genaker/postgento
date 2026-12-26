@@ -65,6 +65,7 @@ is supported; 2.4.8 and older are not.
 |---|---|
 | The PostgreSQL adapter: translates Magento's MySQL queries and schema | [postgento-compatibility](https://github.com/Genaker/postgento-compatibility) |
 | Catalog search and vectors in PostgreSQL, optional; OpenSearch works too | [postgento-search](https://github.com/Genaker/postgento-search) |
+| Flat index: product lists read from one JSON document per product, optional | [postgento-flat-index](https://github.com/Genaker/postgento-flat-index) |
 | Changes to core classes, only where a module cannot do it. [All of them](docs/CORE-CHANGES.md) are offered to Mage-OS | this repository |
 
 Which extensions and SQL work is described in

@@ -2,7 +2,8 @@
 /**
  * Prepare the integration tests to run on Postgres, or on MySQL with DATABASE=mysql:
  *   php prepare-integration.php <magento root> <part> <parts>   one part of Magento's own tests
- *   php prepare-integration.php <magento root> modules <engine> the tests of the Postgres modules
+ *   php prepare-integration.php <magento root> modules <engine> the tests of the Postgres modules; flat-index is the module
+ *                                                               of that name in app/code
  *   php prepare-integration.php <magento root> failed <report>  the tests that failed in a JUnit report, to run them again
  *                                                               without the others. Exits with 1 if there are none
  * Tests in without-database.txt are left out, unless ALL_TESTS=true.
@@ -34,13 +35,13 @@ if ($part === 'failed') {
         $suite .= '<file>' . $file . '</file>';
     }
 } elseif ($part === 'modules') {
-    $engine = $option;
-    $directories = $engine === 'postgres'
-        ? ['postgento-search/Test/Integration']
-        : ['postgento-compatibility/Test/Integration/DB'];
-    foreach ($directories as $directory) {
-        $suite .= '<directory suffix="Test.php">../../../vendor/genaker/' . $directory . '</directory>';
-    }
+    $engine = $option === 'postgres' ? 'postgres' : 'opensearch';
+    $directory = match ($option) {
+        'postgres' => 'vendor/genaker/postgento-search/Test/Integration',
+        'flat-index' => 'app/code/Genaker/PgFlatIndex/Test/Integration',
+        default => 'vendor/genaker/postgento-compatibility/Test/Integration/DB',
+    };
+    $suite = '<directory suffix="Test.php">../../../' . $directory . '</directory>';
 } else {
     $files = [];
     $without = getenv('ALL_TESTS') === 'true' ? [] : array_map(
