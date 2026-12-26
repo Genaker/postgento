@@ -28,11 +28,11 @@ export async function addToCart(page, name) {
   await expect(page.locator('.message-success')).toContainText(`You added ${name} to your shopping cart.`);
 }
 
-/** Go through the first step of the checkout: the email, the address and the delivery. */
+/** Go through the first step of the checkout: the email of a guest, the address and the delivery. */
 export async function fillShipping(page, email) {
   await open(page, '/checkout/');
   const shipping = page.locator('#shipping');
-  await shipping.locator('#customer-email').fill(email);
+  if (email) await shipping.locator('#customer-email').fill(email);
   await shipping.getByLabel('First Name').fill('Ada');
   await shipping.getByLabel('Last Name').fill('Guest');
   await shipping.getByLabel('Street Address: Line 1').fill('1 Congress Avenue');
@@ -47,9 +47,25 @@ export async function fillShipping(page, email) {
 
 /** Confirm the order in the second step and return its number. */
 export async function placeOrder(page) {
+  // The shop has one way to pay, by check or money order, and it is already chosen
+  await expect(page.locator('.payment-method._active .payment-method-title')).toContainText('Check / Money order');
   await page.getByRole('button', { name: 'Place Order' }).click();
   await expect(page.locator('.page-title')).toHaveText('Thank you for your purchase!');
   const text = page.locator('.checkout-success');
-  await expect(text).toContainText(/order # is: \d{9}/);
+  await expect(text).toContainText(/order (?:# is|number is): \d{9}/i);
   return (await text.innerText()).match(/\d{9}/)[0];
+}
+
+/** Register a new customer and return the email. Every run needs its own. */
+export async function register(page) {
+  const email = `ada.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.com`;
+  await open(page, '/customer/account/create/');
+  await page.locator('#firstname').fill('Ada');
+  await page.locator('#lastname').fill('Buyer');
+  await page.locator('#email_address').fill(email);
+  await page.locator('#password').fill('Shop-Test-2026!');
+  await page.locator('#password-confirmation').fill('Shop-Test-2026!');
+  await page.getByRole('button', { name: 'Create an Account' }).click();
+  await expect(page.locator('.message-success')).toContainText('Thank you for registering');
+  return email;
 }

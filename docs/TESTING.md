@@ -73,7 +73,10 @@ tests check that the main pages work, not every feature:
 
 - **Storefront:** a category with products and prices, sorting, filters by color and price, the search.
 - **Cart and checkout, as a guest:** a simple and a configurable product, a changed quantity, a removed product, an order
-  with one and with several products, and a checkout without an address.
+  with one and with several products paid by check or money order, and a checkout without an address.
+- **Customer:** a registration, a login with a wrong and with the right password, a product in the wish list, and an
+  order that the customer finds in the account with its address.
+- **Other pages:** the home page, a page that does not exist, two products in the comparison list, and a review.
 - **Admin:** the login; search, filters and sorting in the lists of orders, products and customers; an order that is
   invoiced and shipped; a product that is created, changed and deleted; and every other main page opens.
 
