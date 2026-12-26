@@ -197,17 +197,23 @@ changes over with two commands:
     bin/magento config:set catalog/search/engine postgres
     bin/magento indexer:reindex catalogsearch_fulltext
 
-Two extensions make the search better. Neither is required.
+Three extensions make the search better. None is required, and the search finds by itself what is installed: it looks
+when it builds the index, never during a search.
 
 | Extension | What it adds | Without it |
 |---|---|---|
 | `pg_textsearch` | Ranking with BM25, as in OpenSearch | The full-text search built into PostgreSQL ranks the results |
 | `vector` (pgvector) | Search by meaning and "similar products", with an AI service that you choose | Search by words only |
+| `pg_search` ([ParadeDB](https://www.paradedb.com/)), only in a search database of its own | The name ranked apart from the description, and typos forgiven: "swetter" finds sweaters | Typos are not forgiven |
 
 The Ubuntu script, the Docker environment and the Warden files already create `vector`. Search by meaning stays off until
 you switch it on and give the key of an AI service in **Stores → Configuration → Catalog → Catalog Search**; that is the
 only part that costs money, for the tokens. How to add `pg_textsearch` and how to set up the vectors is in the
 [search module](https://github.com/Genaker/postgento-search#installation).
+
+ParadeDB is for a shop that keeps search in a database of its own: start the `paradedb/paradedb` image, add the
+connection `search` to `app/etc/env.php` and reindex. The shop's own database stays plain PostgreSQL. The steps are in
+[ParadeDB: better ranking and typos](https://github.com/Genaker/postgento-search#paradedb-better-ranking-and-typos).
 
 ## Check that it works
 
