@@ -85,6 +85,9 @@ jobs:
               image=postgres-search
               preload="-c shared_preload_libraries=pg_textsearch"
             fi
+            # A search database of its own with ParadeDB, for the tests of the ranking by ParadeDB and of the typos
+            docker run -d --name paradedb -p 5433:5432 -e POSTGRES_USER=magento -e POSTGRES_PASSWORD=magento \
+              -e POSTGRES_DB=search paradedb/paradedb:0.28.4-pg18
           else
             docker run -d --name opensearch -p 9200:9200 -e discovery.type=single-node \
               -e DISABLE_SECURITY_PLUGIN=true -e DISABLE_INSTALL_DEMO_CONFIG=true \
@@ -146,6 +149,8 @@ jobs:
           fi
           if [ "$PART" = search ]; then
             docker exec postgres psql -U magento -d magento_integration_tests -c 'CREATE EXTENSION vector'
+            for i in $(seq 60); do docker exec paradedb pg_isready -h 127.0.0.1 -U magento -d search && break; sleep 2; done
+            docker exec paradedb psql -U magento -d search -c 'CREATE EXTENSION IF NOT EXISTS pg_search'
             if [ "$POSTGRES" != 16 ]; then
               docker exec postgres psql -U magento -d magento_integration_tests -c 'CREATE EXTENSION pg_textsearch'
             fi
@@ -176,6 +181,8 @@ jobs:
 
       - name: Run the tests
         working-directory: dev/tests/${{ env.TESTS == 'api' && 'api-functional' || 'integration' }}
+        env:
+          PGSEARCH_PARADEDB_HOST: ${{ matrix.part == 'search' && '127.0.0.1:5433' || '' }}
         run: |
           # The summary decides whether the run passed: it knows the tests that fail for a known reason
           report="$RUNNER_TEMP/junit-${{ matrix.part }}"
