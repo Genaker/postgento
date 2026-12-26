@@ -72,9 +72,23 @@ Which extensions and SQL work is described in
 
 ## Installation
 
-You need PHP 8.4 with `pdo_pgsql`, Composer and PostgreSQL 16 or later, and OpenSearch only if you do not search in
-PostgreSQL. Composer also asks for `pdo_mysql`: core classes use its constants, and the command that moves an old shop
-reads MySQL with it.
+A shop needs four programs: **Nginx, PHP-FPM 8.4, PostgreSQL and Redis**. Elasticsearch and OpenSearch are not needed:
+the catalog search runs in PostgreSQL. No Java, no search server, no second copy of the catalog.
+
+An empty Ubuntu server, with one script:
+
+    curl -fsSLO https://raw.githubusercontent.com/Genaker/postgento/main/install/ubuntu.sh
+    sudo BASE_URL=http://shop.example.com/ ADMIN_EMAIL=you@example.com bash ubuntu.sh
+
+Your own computer, with Docker:
+
+    git clone https://github.com/Genaker/postgento.git shop && cd shop/install/docker
+    docker compose up -d --build
+    docker compose exec php bash install/docker/install.sh
+
+**[Installation](docs/INSTALLATION.md)** has every step by hand, the Docker environment, Warden and the checks.
+
+A machine that already has PHP 8.4 with `pdo_pgsql`, Composer, PostgreSQL 16 or later and Redis:
 
     git clone https://github.com/Genaker/postgento.git shop
     cd shop
@@ -85,10 +99,18 @@ reads MySQL with it.
       --base-url=http://localhost/ --backend-frontname=admin \
       --admin-user=admin --admin-password=ChangeMe123 --admin-email=admin@example.com \
       --admin-firstname=Admin --admin-lastname=User \
-      --search-engine=opensearch --opensearch-host=127.0.0.1 --opensearch-port=9200
+      --search-engine=postgres \
+      --cache-backend=redis --cache-backend-redis-server=127.0.0.1 --cache-backend-redis-db=0 \
+      --page-cache=redis --page-cache-redis-server=127.0.0.1 --page-cache-redis-db=1 \
+      --session-save=redis --session-save-redis-host=127.0.0.1 --session-save-redis-db=2
 
-Without OpenSearch: `--search-engine=postgres` instead of the last line. First create the extensions as the
-[search module](https://github.com/Genaker/postgento-search#installation) describes.
+`--search-engine=postgres` is the line that makes a search server unnecessary. Two extensions of PostgreSQL make the
+search better and neither is required: [the search in PostgreSQL](docs/INSTALLATION.md#the-search-in-postgresql).
+Composer also asks for `pdo_mysql`: core classes use its constants, and the command that moves an old shop reads MySQL
+with it.
+
+OpenSearch still works for a shop that has it: `--search-engine=opensearch --opensearch-host=127.0.0.1
+--opensearch-port=9200`. Without `--search-engine` the installer expects OpenSearch, as in Mage-OS.
 
 `bin/magento install` does the same step by step and asks for each setting.
 
@@ -142,6 +164,7 @@ They are in [`.claude/skills`](.claude/skills), and Claude Code finds them by it
 
 ## Documentation
 
+- [Installation](docs/INSTALLATION.md): Ubuntu step by step, Docker, Warden, the search in PostgreSQL
 - [Tests](docs/TESTING.md): what runs on GitHub, how to read it and how to run it yourself
 - [Performance](docs/PERFORMANCE.md): next to MySQL, and the scenarios
 - [Taking a new version of Mage-OS](docs/UPDATING.md)

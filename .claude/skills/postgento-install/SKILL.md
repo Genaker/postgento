@@ -7,6 +7,16 @@ description: Install PostGento (Magento on PostgreSQL) from an empty machine to 
 
 PostgreSQL is the only database we support. Never offer MySQL or MariaDB as a way out of a problem.
 
+The stack is Nginx, PHP-FPM 8.4, PostgreSQL and Redis, with the catalog search in PostgreSQL. Do not install
+Elasticsearch or OpenSearch unless the user asks for it.
+
+Ready ways, all described in `docs/INSTALLATION.md`. Use one of them when it fits and do the steps below only by hand
+on a machine that is set up differently:
+
+- An empty Ubuntu 24.04 or 22.04 server: `sudo BASE_URL=... ADMIN_EMAIL=... bash install/ubuntu.sh`
+- Docker: `cd install/docker && docker compose up -d --build && docker compose exec php bash install/docker/install.sh`
+- Warden: `install/warden/env.sample` to `.env` and `install/warden/warden-env.yml` to `.warden/`
+
 ## 1. Check the machine
 
     php -v && php -m | grep -E 'pdo_pgsql|pdo_mysql|intl|gd|soap|xsl|zip|bcmath|sockets|sodium|ftp'
@@ -42,12 +52,18 @@ administrator; do not invent a password for a shop that others can reach.
       --base-url=http://localhost/ --backend-frontname=admin \
       --admin-user=admin --admin-password='...' --admin-email=admin@example.com \
       --admin-firstname=Admin --admin-lastname=User \
-      --search-engine=opensearch --opensearch-host=127.0.0.1 --opensearch-port=9200
+      --search-engine=postgres \
+      --cache-backend=redis --cache-backend-redis-server=127.0.0.1 --cache-backend-redis-db=0 \
+      --page-cache=redis --page-cache-redis-server=127.0.0.1 --page-cache-redis-db=1 \
+      --session-save=redis --session-save-redis-host=127.0.0.1 --session-save-redis-db=2
 
 - A port other than 5432 is a part of the host: `--db-host=127.0.0.1:5433`.
 - `bin/magento install` asks the same questions one by one.
-- Without OpenSearch: create the extensions first (see the README of `vendor/genaker/postgento-search`), then use
-  `--search-engine=postgres` and no `--opensearch-*` options.
+- `--search-engine=postgres` needs no extension. `pg_textsearch` (BM25 ranking) and `vector` (search by meaning) make
+  the search better; see the README of `vendor/genaker/postgento-search`. Reindex after adding one.
+- With OpenSearch instead: `--search-engine=opensearch --opensearch-host=127.0.0.1 --opensearch-port=9200`. Without
+  `--search-engine` the installer expects OpenSearch.
+- Without Redis leave the three Redis groups out: the cache and the sessions then go to files.
 - A failed installation leaves tables behind. Repeat it with `--cleanup-database`, which **deletes everything** in that
   database: look at what is in there first.
 

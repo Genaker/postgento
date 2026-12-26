@@ -1,0 +1,52 @@
+# PostGento for development: Nginx, PHP-FPM, PostgreSQL with pgvector, and Redis. No search server.
+# How to use it: docs/INSTALLATION.md
+name: postgento
+
+services:
+  nginx:
+    image: nginx:1.28-alpine
+    ports:
+      - "${SHOP_PORT:-8080}:80"
+    volumes:
+      - ../..:/var/www/postgento:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php
+
+  php:
+    build:
+      context: ./php
+      args:
+        # On Linux the files of the shop belong to you: HOST_UID=$(id -u) docker compose up -d --build
+        HOST_UID: "${HOST_UID:-1000}"
+    user: www-data
+    volumes:
+      - ../..:/var/www/postgento
+      - composer:/var/www/.composer
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  postgres:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_DB: magento
+      POSTGRES_USER: magento
+      POSTGRES_PASSWORD: magento
+    volumes:
+      - database:/var/lib/postgresql
+      - ../postgres-init.sql:/docker-entrypoint-initdb.d/10-postgento.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U magento -d magento"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+
+volumes:
+  database:
+  composer:

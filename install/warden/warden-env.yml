@@ -1,0 +1,23 @@
+# Copy this file to .warden/warden-env.yml in the root of the shop. Warden adds it to its own services.
+services:
+  postgres:
+    hostname: "${WARDEN_ENV_NAME}-postgres"
+    image: pgvector/pgvector:pg${POSTGRES_VERSION:-18}
+    environment:
+      - POSTGRES_DB=magento
+      - POSTGRES_USER=magento
+      - POSTGRES_PASSWORD=magento
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./install/postgres-init.sql:/docker-entrypoint-initdb.d/10-postgento.sql:ro
+
+  php-fpm:
+    depends_on:
+      - postgres
+
+  php-debug:
+    depends_on:
+      - postgres
+
+volumes:
+  postgres:
