@@ -42,8 +42,23 @@ How to switch it on: [postgento-search](https://github.com/Genaker/postgento-sea
 | Report of all orders | 9.9 s | 4.6 s | **2 times faster** |
 | Category page, its database queries | 139 ms | 103 ms | **1.3 times faster** |
 
-118,000 products, 300,000 orders and 200,000 customers, both databases on the same computer. How it was measured, all
-results and how to repeat them: [Performance](docs/PERFORMANCE.md).
+### Attribute (EAV) queries
+
+Magento keeps every value of a product in a row of its own, so a list with filters joins the same tables many times. PostgreSQL
+runs most of these queries faster, and the optional [flat index](https://github.com/Genaker/postgento-flat-index)
+replaces the joins with one JSON document per product. One page of the admin's product list:
+
+| | MySQL 8.4 | MariaDB 11.4 | PostGento | PostGento with the flat index |
+|---|---|---|---|---|
+| Exact URL key | 391 ms | 705 ms | 44 ms | **2 ms** |
+| Part of the name | 458 ms | 353 ms | 86 ms | **7 ms** |
+| All products, sorted by name | 544 ms | 507 ms | 111 ms | **12 ms** |
+| All products, sorted by price | 482 ms | 433 ms | 81 ms | **12 ms** |
+| Filter by 3 attributes, sorted by name | 122 ms | 67 ms | 76 ms | **11 ms** |
+| Filter by 7 attributes, sorted by name | 243 ms | 123 ms | 195 ms | **25 ms** |
+
+118,000 products (124,914 for the attribute queries), 300,000 orders and 200,000 customers, all databases on the same
+computer. How it was measured and all results: [Performance](docs/PERFORMANCE.md).
 
 ## Made to be changed by AI
 
