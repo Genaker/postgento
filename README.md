@@ -6,7 +6,7 @@
 Go, Python, Node.js and Rust. No MySQL, no Java, no search cluster.
 
 <p align="center">
-  <img src="docs/images/postgento-logo.png" alt="PostGento" width="320">
+  <img src="https://raw.githubusercontent.com/Genaker/postgento/main/docs/images/postgento-logo.png" alt="PostGento" width="320">
 </p>
 
 We had long thought that MySQL holds Magento back, most of all in shops of enterprise size. Kirill Morozov did the first
