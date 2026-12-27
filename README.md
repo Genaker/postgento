@@ -9,6 +9,10 @@ We had long thought that MySQL holds Magento back, most of all in shops of enter
 work: his module [mage-postgres-compatibility](https://github.com/kirmorozov/mage-postgres-compatibility) showed that
 Magento can run on PostgreSQL, and PostGento is built on it. Thank you, Kirill.
 
+**An Oracle adapter is also available:** [postgento-oracle](https://github.com/Genaker/postgento-oracle) runs the same Magento
+on Oracle Database, for companies that already use it. It is an early version, not for live shops yet. See
+[any database with an adapter](#any-database-with-an-adapter).
+
 **Found a bug?** [Open an issue](https://github.com/Genaker/postgento/issues) or write to egorshitikov@gmail.com. Every
 report helps.
 

@@ -6,6 +6,7 @@
  *                                                               of that name in app/code
  *   php prepare-integration.php <magento root> failed <report>  the tests that failed in a JUnit report, to run them again
  *                                                               without the others. Exits with 1 if there are none
+ * TIMES is another file with the seconds of the tests.
  * Tests in without-database.txt are left out, unless ALL_TESTS=true.
  * With TESTS=api it prepares the tests of the REST and GraphQL API instead, for a shop at http://127.0.0.1:8082/.
  */
@@ -74,20 +75,44 @@ if ($part === 'failed') {
     }
     sort($files);
     $times = [];
-    foreach ($readList($isApi ? 'api-test-times.txt' : 'test-times.txt') as $line) {
+    $list = file(getenv('TIMES') ?: __DIR__ . ($isApi ? '/api-test-times.txt' : '/test-times.txt'), FILE_IGNORE_NEW_LINES);
+    foreach (preg_grep('/^\d+ /', $list) as $line) {
         [$seconds, $file] = explode(' ', $line, 2);
         $times[$file] = (int)$seconds;
     }
-    // Neighbours stay together: some tests of Magento rely on what the test before them left. All parts are equally long.
+    // Neighbours stay together: some tests of Magento rely on what the test before them left. The longest part is as short
+    // as possible.
     $weights = array_map(fn (string $file) => $times[$file] ?? 1, $files);
-    $size = array_sum($weights) / (int)$option;
-    $before = 0;
-    foreach ($files as $number => $file) {
-        $middle = $before + $weights[$number] / 2;
-        $before += $weights[$number];
-        if ((int)floor($middle / $size) === (int)$part - 1) {
-            $suite .= '<file>' . $file . '</file>';
+    $divide = function (int $limit) use ($files, $weights): array {
+        $result = [];
+        $size = $limit + 1;
+        foreach ($files as $number => $file) {
+            if ($size + $weights[$number] > $limit) {
+                $result[] = [];
+                $size = 0;
+            }
+            $size += $weights[$number];
+            $result[array_key_last($result)][] = $file;
         }
+        return $result;
+    };
+    $shortest = max($weights);
+    $longest = array_sum($weights);
+    while ($shortest < $longest) {
+        $middle = intdiv($shortest + $longest, 2);
+        if (count($divide($middle)) <= (int)$option) {
+            $longest = $middle;
+        } else {
+            $shortest = $middle + 1;
+        }
+    }
+    $divided = $divide($shortest);
+    while (count($divided) < min((int)$option, count($files))) { // no part stays empty
+        $most = array_search(max(array_map('count', $divided)), array_map('count', $divided), true);
+        array_splice($divided, $most, 1, array_chunk($divided[$most], (int)ceil(count($divided[$most]) / 2)));
+    }
+    foreach ($divided[(int)$part - 1] ?? [] as $file) {
+        $suite .= '<file>' . $file . '</file>';
     }
 }
 
