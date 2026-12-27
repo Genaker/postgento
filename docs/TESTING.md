@@ -71,14 +71,20 @@ line. The parts are made equally long with the times in [`test-times.txt`](../.g
 [`dev/tests/browser`](../dev/tests/browser) opens the shop in Chrome with [Playwright](https://playwright.dev/). The
 tests check that the main pages work, not every feature:
 
-- **Storefront:** a category with products and prices, sorting, filters by color and price, the search.
+- **Storefront:** a category with products and prices, sorting, filters by color and price, the search,
+  the advanced search.
 - **Cart and checkout, as a guest:** a simple and a configurable product, a changed quantity, a removed product, an order
   with one and with several products paid by check or money order, and a checkout without an address.
 - **Customer:** a registration, a login with a wrong and with the right password, a product in the wish list, and an
   order that the customer finds in the account with its address.
-- **Other pages:** the home page, a page that does not exist, two products in the comparison list, and a review.
+- **Other pages:** the home page, a page that does not exist, two products in the comparison list, a review, and the
+  newsletter.
 - **Admin:** the login; search, filters and sorting in the lists of orders, products and customers; an order that is
-  invoiced and shipped; a product that is created, changed and deleted; and every other main page opens.
+  invoiced, shipped and refunded; a product that is created, changed and deleted; and every other main page opens.
+- **From the admin to the shop:** a new product with a long description, Ukrainian and German letters and an emoji; a SKU
+  that is taken; a category whose address changes; a long page; a coupon.
+- **The whole shop, after all the others:** indexes updated on save, by the schedule and after they were marked as out of
+  date; a price rule; the sales report; a new customer in the list. `run-index-jobs.php` does what cron would do.
 
 A test also fails when a page has a JavaScript error or the server answers with an error.
 

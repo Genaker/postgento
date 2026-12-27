@@ -53,10 +53,10 @@ $set = $om->get(\Magento\Eav\Api\AttributeSetRepositoryInterface::class)->get($g
 $om->get(ProductAttributeManagementInterface::class)
     ->assign($set->getAttributeSetId(), $set->getDefaultGroupId(), 'color', 100);
 $colors = [];
-foreach (['Red', 'Blue'] as $label) {
+foreach (['Red', 'Blue'] as $position => $label) {
     $colors[$label] = (int)$options->add(
         'color',
-        $om->get(AttributeOptionInterfaceFactory::class)->create()->setLabel($label)
+        $om->get(AttributeOptionInterfaceFactory::class)->create()->setLabel($label)->setSortOrder($position + 1)
     );
 }
 
@@ -160,5 +160,9 @@ $config = $om->get(WriterInterface::class);
 // Pages of the admin can be opened by their address, and no question about usage data covers them
 $config->save('admin/security/use_form_key', '0');
 $config->save('admin/usage/enabled', '0');
+// Tests that run at the same time log in as the same administrator
+$config->save('admin/security/admin_account_sharing', '1');
+// Long texts are typed into plain fields
+$config->save('cms/wysiwyg/enabled', 'disabled');
 $om->get(\Magento\Framework\App\Cache\Manager::class)->flush(['config', 'eav', 'block_html', 'full_page']);
 echo "Done\n";

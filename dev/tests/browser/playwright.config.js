@@ -27,6 +27,14 @@ export default defineConfig({
       timeout: 120_000,
       use: { storageState: '.auth/admin.json', viewport: { width: 1440, height: 900 } },
     },
+    {
+      // They change what the whole shop shows
+      name: 'whole shop',
+      testDir: 'tests/whole',
+      dependencies: ['storefront', 'admin'],
+      timeout: 240_000,
+      use: { storageState: '.auth/admin.json', viewport: { width: 1440, height: 900 } },
+    },
   ],
   webServer: process.env.SHOP_URL ? undefined : {
     command: 'php -S 127.0.0.1:8082 -t pub phpserver/router.php',

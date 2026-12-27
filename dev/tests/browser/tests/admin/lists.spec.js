@@ -1,4 +1,4 @@
-import { test, expect, open, ready, addToCart, fillShipping, placeOrder } from '../shop.js';
+import { test, expect, open, ready, addToCart, fillShipping, placeOrder, save } from '../shop.js';
 import { Grid } from './grid.js';
 
 // Magento keeps the filters of a list for each administrator, so the tests of the same list have to run one after
@@ -63,7 +63,7 @@ test('customers are searched and filtered', async ({ page }) => {
   await expect(customers.rows).toContainText('Alan Turing');
 });
 
-test('an order from the shop is invoiced and shipped', async ({ page }) => {
+test('an order from the shop is invoiced, shipped and refunded', async ({ page }) => {
   await open(page, '/cotton-shirt.html');
   await addToCart(page, 'Cotton Shirt');
   await fillShipping(page, 'ship.me@example.com');
@@ -92,15 +92,15 @@ test('an order from the shop is invoiced and shipped', async ({ page }) => {
   await page.getByRole('button', { name: 'Submit Shipment' }).click();
   await expect(page.locator('.message-success')).toContainText('The shipment has been created.');
   await expect(page.locator('#order_status')).toHaveText('Complete');
-});
 
-/** Save the open product and wait until the page is loaded again. */
-async function save(page) {
-  const loaded = page.waitForEvent('load');
-  await page.locator('#save-button').click();
-  await loaded;
-  await expect(page.locator('.message-success').first()).toContainText('You saved the product.');
-}
+  await ready(page);
+  await page.locator('#order_creditmemo').click();
+  await expect(page.locator('.page-title')).toHaveText('New Memo');
+  await ready(page);
+  await page.getByRole('button', { name: 'Refund Offline' }).click();
+  await expect(page.locator('.message-success')).toContainText('You created the credit memo.');
+  await expect(page.locator('#order_status')).toHaveText('Closed');
+});
 
 test('a product is created, changed and deleted', async ({ page }) => {
   const name = `Test Hat ${Date.now()}`;
@@ -108,11 +108,11 @@ test('a product is created, changed and deleted', async ({ page }) => {
   await page.locator('[name="product[name]"]').fill(name);
   await page.locator('[name="product[price]"]').fill('12');
   await page.locator('[name="product[quantity_and_stock_status][qty]"]').fill('5');
-  await save(page);
+  await save(page, 'You saved the product.');
 
   await ready(page);
   await page.locator('[name="product[price]"]').fill('15');
-  await save(page);
+  await save(page, 'You saved the product.');
 
   const products = new Grid(page);
   await products.open('/admin/catalog/product/');

@@ -41,3 +41,16 @@ test('a guest writes a review of a product', async ({ page }) => {
   await form.getByRole('button', { name: 'Submit Review' }).click();
   await expect(page.locator('.message-success')).toContainText('You submitted your review for moderation.');
 });
+
+test('a visitor subscribes to the newsletter, but only once', async ({ page }) => {
+  const email = `news.${Date.now()}@example.com`;
+  const subscribe = async (address) => {
+    await open(page, '/');
+    await page.locator('#newsletter').fill(address);
+    await page.locator('.block.newsletter').getByRole('button', { name: 'Subscribe' }).click();
+  };
+  await subscribe(email);
+  await expect(page.locator('.message-success')).toContainText('Thank you for your subscription.');
+  await subscribe(email.toUpperCase());
+  await expect(page.locator('.message-error')).toContainText('This email address is already subscribed.');
+});

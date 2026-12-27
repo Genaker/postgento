@@ -13,8 +13,9 @@ test('a visitor registers, logs out and logs in again', async ({ page }) => {
   await form.getByRole('button', { name: 'Sign In' }).click();
   await expect(page.locator('.message-error')).toContainText('The account sign-in was incorrect');
 
+  // The letters of an email can be capital
   await ready(page);
-  await form.locator('#email').fill(email);
+  await form.locator('#email').fill(email.toUpperCase());
   await form.locator('#password').fill('Shop-Test-2026!');
   await form.getByRole('button', { name: 'Sign In' }).click();
   await expect(page.locator('.box-information')).toContainText(email);

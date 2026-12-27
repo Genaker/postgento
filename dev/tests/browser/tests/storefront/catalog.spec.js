@@ -68,3 +68,12 @@ test('the search finds products by name and by SKU', async ({ page }) => {
   await search('qwertyuiop');
   await expect(page.locator('.message.notice')).toContainText('no results');
 });
+
+test('the advanced search finds a product by a part of the name and the price', async ({ page }) => {
+  await open(page, '/catalogsearch/advanced/');
+  await page.locator('#name').fill('SHIRT');
+  await page.locator('#price').fill('25');
+  await page.locator('#price_to').fill('35');
+  await page.locator('#form-validate').getByRole('button', { name: 'Search' }).click();
+  await expect(names(page)).toHaveText(['Cotton Shirt']);
+});
