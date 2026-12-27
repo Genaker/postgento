@@ -128,6 +128,8 @@ $xml = preg_replace_callback(
         . '<groups><exclude><group>integrationIgnore</group></exclude></groups>',
     $xml
 );
+// First, so that the time of a test starts before its fixtures
+$xml = str_replace('<extensions>', '<extensions><bootstrap class="PostGento\TestTimes"/>', $xml);
 file_put_contents('phpunit-postgres.xml', $xml);
 if ($part === 'failed') {
     echo substr_count($suite, '<file>') . " files with failed tests\n";

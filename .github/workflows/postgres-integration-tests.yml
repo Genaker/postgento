@@ -193,18 +193,24 @@ jobs:
         run: |
           # The summary decides whether the run passed: it knows the tests that fail for a known reason
           report="$RUNNER_TEMP/junit-${{ matrix.part }}"
-          ../../../vendor/bin/phpunit -c phpunit-postgres.xml --log-junit="$report.xml" || true
+          phpunit() {
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/.github/postgres/test-times-autoload.php" \
+              ../../../vendor/bin/phpunit -c phpunit-postgres.xml "$@"
+          }
+          TEST_TIMES="$RUNNER_TEMP/times-${{ matrix.part }}.txt" phpunit --log-junit="$report.xml" || true
           test -s "$report.xml"
           # Some tests of Magento fail only because of what the tests before them left
           if php ../../../.github/postgres/prepare-integration.php "$GITHUB_WORKSPACE" failed "$report.xml"; then
-            ../../../vendor/bin/phpunit -c phpunit-postgres.xml --log-junit="$report-again.xml" || true
+            phpunit --log-junit="$report-again.xml" || true
           fi
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: junit-${{ env.TESTS }}-${{ env.POSTGRES }}-${{ matrix.part }}
-          path: ${{ runner.temp }}/junit-${{ matrix.part }}*.xml
+          path: |
+            ${{ runner.temp }}/junit-${{ matrix.part }}*.xml
+            ${{ runner.temp }}/times-${{ matrix.part }}.txt
           if-no-files-found: ignore
 
   summary:
