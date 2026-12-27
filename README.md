@@ -86,6 +86,25 @@ is supported; 2.4.8 and older are not.
 Which extensions and SQL work is described in
 [COMPATIBILITY.md](https://github.com/Genaker/postgento-compatibility/blob/main/COMPATIBILITY.md).
 
+## Any database with an adapter
+
+Magento's core was tied to MySQL: the MySQL adapter was created by name, and MySQL's SQL was written straight into the
+classes of the core. Moving to PostgreSQL meant fixing that first, and the result is not only for PostgreSQL. A module can
+now bring the database connection, and the SQL that differs between databases goes through one interface. So a new
+database needs an adapter, not another fork.
+
+**Oracle is the second one.** [postgento-oracle](https://github.com/Genaker/postgento-oracle) runs the shop on Oracle
+Database 23ai or newer: installation, storefront, orders, admin, indexers and import. It also moves an existing store from
+MySQL. It is for companies that already have Oracle, the licence and the people who look after it, and do not want one more
+kind of database for the shop.
+
+| Database | Adapter | State |
+|---|---|---|
+| PostgreSQL 16 or later | [postgento-compatibility](https://github.com/Genaker/postgento-compatibility) | Supported, installed with PostGento |
+| Oracle 23ai or later | [postgento-oracle](https://github.com/Genaker/postgento-oracle) | Early version, not for live shops yet. It takes the place of the PostgreSQL adapter, a shop has one of them |
+
+The changes in the core are offered to Mage-OS: [the list](docs/CORE-CHANGES.md).
+
 ## Installation
 
 A shop needs four programs: **Nginx, PHP-FPM 8.4, PostgreSQL and Redis**. Elasticsearch and OpenSearch are not needed:
