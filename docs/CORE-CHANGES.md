@@ -18,6 +18,8 @@ Each change is offered to Mage-OS. Once it is merged there and comes back with a
 | A test fixture stored the label of an order status in place of its code | 1 | [#686](https://github.com/mage-os/mageos-magento2/pull/686) |
 | Tests that compare the text of a query ask the connection how it quotes names | 8 | [#687](https://github.com/mage-os/mageos-magento2/pull/687) |
 | Conditions of bundle option salability are compared as numbers | 1 | [#690](https://github.com/mage-os/mageos-magento2/pull/690) |
+| The keywords of a media asset are returned in a fixed order | 1 | [#693](https://github.com/mage-os/mageos-magento2/pull/693) |
+| The robots.txt test finds its second store by the code, not by the number 2 | 1 | [#694](https://github.com/mage-os/mageos-magento2/pull/694) |
 | A test fixture of the inventory modules uses standard quoting | 2 | [inventory #38](https://github.com/mage-os/mageos-inventory/pull/38) |
 | Bug: a list with a bundle product ended with a 500 when the flat catalog is on | 1 | [#688](https://github.com/mage-os/mageos-magento2/pull/688) |
 | Bug: the shop did not start after `setup:di:compile` | 2 | [#644](https://github.com/mage-os/mageos-magento2/pull/644), by David Lambauer |
