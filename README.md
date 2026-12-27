@@ -5,6 +5,10 @@
 **Magento on PostgreSQL, made for the AI era.** One database for the shop, its search, its vectors and its services in
 Go, Python, Node.js and Rust. No MySQL, no Java, no search cluster.
 
+<p align="center">
+  <img src="docs/images/postgento-logo.png" alt="PostGento" width="320">
+</p>
+
 We had long thought that MySQL holds Magento back, most of all in shops of enterprise size. Kirill Morozov did the first
 work: his module [mage-postgres-compatibility](https://github.com/kirmorozov/mage-postgres-compatibility) showed that
 Magento can run on PostgreSQL, and PostGento is built on it. Thank you, Kirill.
