@@ -14,8 +14,8 @@ work: his module [mage-postgres-compatibility](https://github.com/kirmorozov/mag
 Magento can run on PostgreSQL, and PostGento is built on it. Thank you, Kirill.
 
 **An Oracle adapter is also available:** [postgento-oracle](https://github.com/Genaker/postgento-oracle) runs the same Magento
-on Oracle Database, for companies that already use it. It is an early version, not for live shops yet. See
-[any database with an adapter](#any-database-with-an-adapter).
+on Oracle Database, for companies that already use it. It is ready for projects: start with a copy of
+your shop. See [any database with an adapter](#any-database-with-an-adapter).
 
 **Found a bug?** [Open an issue](https://github.com/Genaker/postgento/issues) or write to egorshitikov@gmail.com. Every
 report helps.
@@ -109,7 +109,7 @@ kind of database for the shop.
 | Database | Adapter | State |
 |---|---|---|
 | PostgreSQL 16 or later | [postgento-compatibility](https://github.com/Genaker/postgento-compatibility) | Supported, installed with PostGento |
-| Oracle 23ai or later | [postgento-oracle](https://github.com/Genaker/postgento-oracle) | Early version, not for live shops yet. It takes the place of the PostgreSQL adapter, a shop has one of them |
+| Oracle 23ai or later | [postgento-oracle](https://github.com/Genaker/postgento-oracle) | Ready for projects, start with a copy of your shop. It takes the place of the PostgreSQL adapter, a shop has one of them |
 
 The changes in the core are offered to Mage-OS: [the list](docs/CORE-CHANGES.md).
 
