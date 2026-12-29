@@ -10,13 +10,15 @@ Each change is offered to Mage-OS. Once it is merged there and comes back with a
 | Methods of the connection instead of MySQL-only SQL where they already existed | 17 | [#616](https://github.com/mage-os/mageos-magento2/pull/616) |
 | Only grouped columns and aggregates in the selects of the category, price and attribute indexers | 4 | [#669](https://github.com/mage-os/mageos-magento2/pull/669) |
 | New methods for SQL that had none (`SqlDialectInterface`), and a module can provide the database connection (`ConnectionAdapterRegistrar`), also during setup | 23 | [#679](https://github.com/mage-os/mageos-magento2/pull/679) |
-| Bug: only the first media asset lost its links; canceled orders were recognised by the label of their status | 2 | [#681](https://github.com/mage-os/mageos-magento2/pull/681) |
+| Bug: of the images of a deleted media folder only the first lost its links, and images of folders with a similar name were deleted too | 3 | [#681](https://github.com/mage-os/mageos-magento2/pull/681) |
+| Bug: canceled orders were recognised by the label of their status | 1 | [#778](https://github.com/mage-os/mageos-magento2/pull/778) |
 | Values and queries that only work because MySQL is lenient | 5 | [#682](https://github.com/mage-os/mageos-magento2/pull/682) |
 | Bug in the test framework: a process forked by a test deleted the modules of the other tests | 1 | [#683](https://github.com/mage-os/mageos-magento2/pull/683) |
 | Bug: `updateCartItems` answered "Internal server error" in place of the reason | 1 | [#684](https://github.com/mage-os/mageos-magento2/pull/684) |
-| The customer group of a tier price is compared in PHP, not by the collation of the database | 2 | [#685](https://github.com/mage-os/mageos-magento2/pull/685) |
+| The customer group of a tier price is compared in PHP, not by the collation of the database | 3 | [#685](https://github.com/mage-os/mageos-magento2/pull/685) |
 | A test fixture stored the label of an order status in place of its code | 1 | [#686](https://github.com/mage-os/mageos-magento2/pull/686) |
 | Tests that compare the text of a query ask the connection how it quotes names | 8 | [#687](https://github.com/mage-os/mageos-magento2/pull/687) |
+| Bug: `catalog:images:resize --skip_hidden_images` resized only one image of a product | 1 | [#691](https://github.com/mage-os/mageos-magento2/pull/691) |
 | Conditions of bundle option salability are compared as numbers | 1 | [#690](https://github.com/mage-os/mageos-magento2/pull/690) |
 | The keywords of a media asset are returned in a fixed order | 1 | [#693](https://github.com/mage-os/mageos-magento2/pull/693) |
 | The robots.txt test finds its second store by the code, not by the number 2 | 1 | [#694](https://github.com/mage-os/mageos-magento2/pull/694) |
