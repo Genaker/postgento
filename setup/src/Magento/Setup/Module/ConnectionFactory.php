@@ -37,7 +37,6 @@ class ConnectionFactory implements \Magento\Framework\Model\ResourceModel\Type\D
      */
     public function create(array $connectionConfig)
     {
-        $objectManager = $this->serviceLocator->get(\Magento\Setup\Model\ObjectManagerProvider::class)->get();
         $engine = ConnectionAdapterRegistrar::get((string)($connectionConfig['engine'] ?? ''));
         $quote = $engine ? $engine['quote']() : new \Magento\Framework\DB\Platform\Quote();
         $selectFactory = new \Magento\Framework\DB\SelectFactory(
@@ -96,6 +95,8 @@ class ConnectionFactory implements \Magento\Framework\Model\ResourceModel\Type\D
                 ]
             )
         );
+        $objectManagerProvider = $this->serviceLocator->get(\Magento\Setup\Model\ObjectManagerProvider::class);
+        $objectManager = $objectManagerProvider->get();
         $resourceInstance = $engine
             ? $engine['adapter']($objectManager, $connectionConfig)
             : new Mysql($connectionConfig, new \Magento\Framework\DB\Adapter\Pdo\MysqlFactory($objectManager));
